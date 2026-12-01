@@ -1,0 +1,13 @@
+
+> reel-creator@0.1.0 test
+> vitest run app/api/cleanup/route.test.js
+
+
+ RUN  v4.1.8 /Users/adamaldridge/Desktop/CL MAIN/Reel Creator
+
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  02:30:34
+   Duration  284ms (transform 69ms, setup 0ms, import 50ms, tests 148ms, environment 0ms)
+

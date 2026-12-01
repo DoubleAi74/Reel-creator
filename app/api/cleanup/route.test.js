@@ -1,3 +1,6 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { describe, expect, it, afterEach, beforeEach, vi } from "vitest";
 
 import {
@@ -7,6 +10,7 @@ import {
 } from "../../../lib/youtube-audio/job-store";
 
 let cookieSessionId = null;
+let tempDir;
 
 vi.mock("next/headers", () => ({
   cookies: vi.fn(async () => ({
@@ -19,12 +23,16 @@ vi.mock("next/headers", () => ({
 }));
 
 describe("POST /api/cleanup", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    tempDir = await mkdtemp(path.join(os.tmpdir(), "cross-lang-cleanup-test-"));
+    vi.stubEnv("TMP_DIR", tempDir);
     cookieSessionId = "cleanup-session";
     __resetYoutubeAudioJobsForTests();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await rm(tempDir, { force: true, recursive: true });
+    vi.unstubAllEnvs();
     cookieSessionId = null;
     __resetYoutubeAudioJobsForTests();
   });
@@ -87,4 +95,14 @@ describe("POST /api/cleanup", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ ok: true });
   });
+  it("does not accept a body session ID in place of the cookie", async () => {
+    cookieSessionId = null;
+    const { POST } = await import("./route");
+    const response = await POST(new Request("http://localhost/api/cleanup", {
+      method: "POST", body: JSON.stringify({ sessionId: "victim-session" }),
+    }));
+    expect(response.status).toBe(400);
+    expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
 });

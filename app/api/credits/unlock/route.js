@@ -1,3 +1,5 @@
+import { isAccountsEnabled } from "../../../../lib/accounts/config";
+import { currentPrincipal, withAccountAccess } from "../../../../lib/accounts/request-context";
 import { NextResponse } from "next/server";
 
 import { isCreditsEnabled } from "../../../../lib/credits/flags.js";
@@ -15,7 +17,8 @@ import {
 
 export const runtime = "nodejs";
 
-export async function GET(request) {
+async function handleGET(request) {
+  if (isAccountsEnabled()) return NextResponse.json({ enabled: true, unlocked: Boolean(currentPrincipal()) });
   if (!isCreditsEnabled()) {
     return NextResponse.json({ enabled: false, unlocked: false });
   }
@@ -37,7 +40,8 @@ export async function GET(request) {
   }
 }
 
-export async function POST(request) {
+async function handlePOST(request) {
+  if (isAccountsEnabled()) return NextResponse.json({ error: "use_sign_in", message: "Sign in with your account to edit your lessons." }, { status: 403 });
   if (!isCreditsEnabled()) {
     return NextResponse.json({ enabled: false });
   }
@@ -84,3 +88,6 @@ export async function POST(request) {
     );
   }
 }
+
+export const GET = withAccountAccess(handleGET);
+export const POST = withAccountAccess(handlePOST);

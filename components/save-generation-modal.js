@@ -17,11 +17,13 @@ function formatSeconds(value) {
 }
 
 export function SaveGenerationModal({
+  accountsEnabled = false,
   defaultTitle = "",
   errorMessage = "",
   includeMp3 = false,
   isOpen = false,
   isSaving = false,
+  onAudioStorageChange,
   onClose,
   onSubmit,
   source = null,
@@ -73,10 +75,10 @@ export function SaveGenerationModal({
             Dashboard
           </p>
           <h2 className="mt-1 text-lg font-semibold text-[var(--text)]" id={titleId}>
-            Save generation
+            Save lesson
           </h2>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Optional. By default we store the YouTube link and segment times — not the MP3.
+            New lessons are saved privately. You can publish them later from Lessons.
           </p>
         </div>
 
@@ -91,11 +93,10 @@ export function SaveGenerationModal({
               defaultValue={defaultTitle || ""}
               maxLength={180}
               name="title"
-              placeholder="Public title (leave blank for private)"
+              placeholder="Lesson title (optional)"
             />
             <span className="text-xs text-[var(--muted)]">
-              A title makes this card public on the dashboard. Blank keeps it private to this
-              browser session.
+              {accountsEnabled ? "Only you can open a private lesson in your account." : "Private lessons are available only in this browser session."} Adding a title does not publish it.
             </span>
           </label>
 
@@ -122,16 +123,43 @@ export function SaveGenerationModal({
             )}
           </div>
 
-          {includeMp3 ? (
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-3">
-              <p className="text-sm font-semibold text-[var(--text)]">
-                MP3 audio selected
-              </p>
-              <p className="mt-1 text-xs text-[var(--muted)]">
-                The password from the save area will be used.
-              </p>
-            </div>
-          ) : null}
+          <fieldset className="grid gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-3">
+            <legend className="px-1 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+              Audio availability
+            </legend>
+            <label className="flex items-start gap-2 text-sm text-[var(--text)]">
+              <input
+                checked={includeMp3}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]"
+                disabled={isSaving}
+                name="audioStorage"
+                onChange={() => onAudioStorageChange?.(true)}
+                type="radio"
+              />
+              <span>
+                <strong className="block">Store an audio copy</strong>
+                <span className="mt-0.5 block text-xs text-[var(--muted)]">
+                  Enables cross-device playback when private cloud storage is configured. No launch retention period is guaranteed yet, so keep your source copy. Publishing also exposes this audio through the lesson.
+                </span>
+              </span>
+            </label>
+            <label className="flex items-start gap-2 text-sm text-[var(--text)]">
+              <input
+                checked={!includeMp3}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]"
+                disabled={isSaving}
+                name="audioStorage"
+                onChange={() => onAudioStorageChange?.(false)}
+                type="radio"
+              />
+              <span>
+                <strong className="block">Reference only — no audio copy</strong>
+                <span className="mt-0.5 block text-xs text-[var(--muted)]">
+                  Saves the lesson and source details only. Later playback requires access to the source plus re-conversion or re-upload before opening the lesson.
+                </span>
+              </span>
+            </label>
+          </fieldset>
 
           {errorMessage ? (
             <p className="text-sm font-medium text-[var(--danger)]" role="alert">

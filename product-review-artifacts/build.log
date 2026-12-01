@@ -1,0 +1,121 @@
+
+> reel-creator@0.1.0 build
+> next build
+
+▲ Next.js 16.2.7 (Turbopack)
+- Environments: .env.local
+
+  Creating an optimized production build ...
+Turbopack build encountered 3 warnings:
+./lib/youtube-audio/media-fetcher.js:550:26
+Module not found: Can't resolve 'undici'
+  [90m548 |[0m
+  [90m549 |[0m   [36mtry[0m {
+[31m[1m>[0m [90m550 |[0m     [36mconst[0m undici = [36mawait[0m [36mimport[0m([32m"undici"[0m);
+  [90m    |[0m                          [31m[1m^^^^^^^^^^^^^^^^[0m
+  [90m551 |[0m     [36mconst[0m [33mAgent[0m = undici.[33mAgent[0m;
+  [90m552 |[0m     [36mconst[0m undiciFetch = undici.fetch;
+  [90m553 |[0m     [36mconst[0m agent = [36mnew[0m [33mAgent[0m({
+
+
+
+Import traces:
+  #1 [App Route]:
+    ./lib/youtube-audio/media-fetcher.js
+    ./lib/files.js
+    ./app/api/render/[jobId]/route.js
+
+  #2 [App Route]:
+    ./lib/youtube-audio/media-fetcher.js
+    ./lib/youtube-audio/processing.js
+    ./app/api/youtube-audio-segments/route.js
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+./next.config.mjs
+Encountered unexpected file in NFT list
+A file was traced that indicates that the whole project was traced unintentionally. Somewhere in the import trace below, there are:
+- filesystem operations (like path.join, path.resolve or fs.readFile), or
+- very dynamic requires (like require('./' + foo)).
+To resolve this, you can
+- remove them if possible, or
+- only use them in development, or
+- make sure they are statically scoped to some subfolder: path.join(process.cwd(), 'data', bar), or
+- add ignore comments: path.join(/*turbopackIgnore: true*/ process.cwd(), bar)
+
+Import trace:
+  App Route:
+    ./next.config.mjs
+    ./lib/files.js
+    ./app/api/render/[jobId]/route.js
+
+
+./next.config.mjs
+Encountered unexpected file in NFT list
+A file was traced that indicates that the whole project was traced unintentionally. Somewhere in the import trace below, there are:
+- filesystem operations (like path.join, path.resolve or fs.readFile), or
+- very dynamic requires (like require('./' + foo)).
+To resolve this, you can
+- remove them if possible, or
+- only use them in development, or
+- make sure they are statically scoped to some subfolder: path.join(process.cwd(), 'data', bar), or
+- add ignore comments: path.join(/*turbopackIgnore: true*/ process.cwd(), bar)
+
+Output asset trace:
+  [output]/.next/server/app/api/credits/balance/route.js
+  [output]/.next/server/chunks/[root-of-the-server]__0n5sokt._.js
+
+Import trace:
+  App Route:
+    ./next.config.mjs
+    ./lib/files.js
+    ./app/api/render/[jobId]/route.js
+
+
+✓ Compiled successfully in 3.9s
+  Running TypeScript ...
+  Finished TypeScript in 65ms ...
+  Collecting page data using 7 workers ...
+  Generating static pages using 7 workers (0/21) ...
+  Generating static pages using 7 workers (5/21) 
+  Generating static pages using 7 workers (10/21) 
+  Generating static pages using 7 workers (15/21) 
+✓ Generating static pages using 7 workers (21/21) in 229ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ƒ /api/ai/transcribe
+├ ƒ /api/ai/transcribe/[jobId]
+├ ƒ /api/assets/[assetId]
+├ ƒ /api/cleanup
+├ ƒ /api/credits/balance
+├ ƒ /api/credits/checkout
+├ ƒ /api/credits/orders/[orderId]
+├ ƒ /api/credits/unlock
+├ ƒ /api/dashboard/generations
+├ ƒ /api/dashboard/generations/[id]
+├ ƒ /api/dashboard/state
+├ ƒ /api/media/generations/[id]
+├ ƒ /api/render
+├ ƒ /api/render/[jobId]
+├ ƒ /api/render/[jobId]/file
+├ ƒ /api/upload
+├ ƒ /api/upload/background-video/complete
+├ ƒ /api/upload/background-video/config
+├ ƒ /api/upload/background-video/presign
+├ ƒ /api/webhooks/sumup
+├ ƒ /api/youtube-audio-segments
+├ ƒ /api/youtube-audio-segments/[jobId]
+├ ƒ /api/youtube-audio/config
+├ ○ /apple-icon.png
+├ ƒ /dashboard
+├ ƒ /debug/timing-probe
+└ ƒ /payment/return
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

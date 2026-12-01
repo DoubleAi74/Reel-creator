@@ -1,3 +1,6 @@
+import { withPrivateNoStore } from "../../../../../lib/security/no-store";
+import { isAccountsEnabled } from "../../../../../lib/accounts/config.js";
+import { withAccountAccess } from "../../../../../lib/accounts/request-context.js";
 import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 
@@ -12,15 +15,8 @@ import {
   getR2Object,
   toSafeR2ErrorCode,
 } from "../../../../../lib/r2/r2-client.js";
-import { getR2PublicBaseUrl } from "../../../../../lib/r2/r2-env.js";
 
 export const runtime = "nodejs";
-
-function buildPublicObjectUrl(baseUrl, key) {
-  const normalizedBaseUrl = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
-
-  return new URL(key, normalizedBaseUrl).toString();
-}
 
 function toResponseBody(body) {
   if (body && typeof body.transformToWebStream === "function") {
@@ -30,18 +26,8 @@ function toResponseBody(body) {
   return body;
 }
 
-function shouldProxyMedia(request) {
-  try {
-    const url = new URL(request.url);
-
-    return url.searchParams.get("proxy") === "1";
-  } catch {
-    return false;
-  }
-}
-
-export async function GET(_request, context) {
-  if (!isCreditsEnabled()) {
+async function handleGET(_request, context) {
+  if (!isCreditsEnabled() && !isAccountsEnabled()) {
     return NextResponse.json({ enabled: false, error: "credits_disabled" }, { status: 404 });
   }
 
@@ -66,18 +52,10 @@ export async function GET(_request, context) {
     return NextResponse.json({ error: "Generation not found." }, { status: 404 });
   }
 
-  const publicBaseUrl = getR2PublicBaseUrl();
-
-  if (publicBaseUrl && !shouldProxyMedia(_request)) {
-    return NextResponse.redirect(
-      buildPublicObjectUrl(publicBaseUrl, generation.r2ObjectKey),
-    );
-  }
-
   try {
     const object = await getR2Object({ key: generation.r2ObjectKey });
     const headers = {
-      "Cache-Control": "public, max-age=300",
+      "Cache-Control": "private, no-store",
       "Content-Type": object.contentType || "audio/mpeg",
     };
 
@@ -98,3 +76,5 @@ export async function GET(_request, context) {
     );
   }
 }
+
+export const GET = withPrivateNoStore(withAccountAccess(handleGET));

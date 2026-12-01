@@ -1,3 +1,6 @@
+import { isAccountsEnabled } from "../../../lib/accounts/config";
+import { requestSessionId } from "../../../lib/accounts/request-context.js";
+import { withMutationGuard, SESSION_COOKIE_OPTIONS } from "../../../lib/security/mutation-guard.js";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
@@ -26,7 +29,7 @@ export const runtime = "nodejs";
 // Pro/Enterprise can honor up to plan max; Hobby is still capped ~10s by Vercel.
 export const maxDuration = 60;
 
-export async function POST(request) {
+async function handlePOST(request) {
   const requestStartedAt = Date.now();
   logConvertTrace("post-received", {
     sync: shouldRunYoutubeAudioJobsSynchronously(),
@@ -62,7 +65,7 @@ export async function POST(request) {
     void sweepStaleYoutubeAudioResults().catch(() => {});
 
     const cookieStore = await cookies();
-    const existingSessionId = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    const existingSessionId = requestSessionId(cookieStore);
     const sessionId = existingSessionId ?? crypto.randomUUID();
     const config = getYoutubeAudioConfig();
     const { job, reused, rejected } = createOrReuseJob({
@@ -76,7 +79,7 @@ export async function POST(request) {
     });
 
     logConvertTrace("post-job", {
-      jobId: job.id,
+      jobId: job?.id ?? null,
       reused,
       rejected: rejected || null,
       startTime: parsed.data.startTime,
@@ -205,8 +208,9 @@ export async function POST(request) {
 }
 
 function appendSessionCookie(response, sessionId) {
+  if (isAccountsEnabled()) return;
   response.cookies.set(SESSION_COOKIE_NAME, sessionId, {
-    httpOnly: true,
+    ...SESSION_COOKIE_OPTIONS,
     maxAge: 60 * 60 * 24,
     path: "/",
     sameSite: "lax",
@@ -225,3 +229,5 @@ function errorResponse(errorCode, status, errorMessage = null) {
     },
   );
 }
+
+export const POST = withMutationGuard(handlePOST, { resource: "convert", limit: 20, maxBytes: 16 * 1024 });

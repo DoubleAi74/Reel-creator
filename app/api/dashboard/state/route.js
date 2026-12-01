@@ -1,3 +1,6 @@
+import { withPrivateNoStore } from "../../../../lib/security/no-store";
+import { isAccountsEnabled } from "../../../../lib/accounts/config.js";
+import { withAccountAccess } from "../../../../lib/accounts/request-context.js";
 import { NextResponse } from "next/server";
 
 import { isCreditsEnabled } from "../../../../lib/credits/flags.js";
@@ -11,9 +14,9 @@ import {
 
 export const runtime = "nodejs";
 
-export async function GET(request) {
+async function handleGET(request) {
   // REP-402: inert empty dashboard when credits layer is disabled.
-  if (!isCreditsEnabled()) {
+  if (!isCreditsEnabled() && !isAccountsEnabled()) {
     return NextResponse.json({ enabled: false, generations: [] });
   }
 
@@ -48,3 +51,5 @@ export async function GET(request) {
     );
   }
 }
+
+export const GET = withPrivateNoStore(withAccountAccess(handleGET));

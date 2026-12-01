@@ -25,7 +25,7 @@ function formatDate(value) {
   }).format(new Date(value));
 }
 
-export default function DashboardView() {
+export default function DashboardView({ accountsEnabled = false }) {
   const [generations, setGenerations] = useState([]);
   const [status, setStatus] = useState("loading");
   const [editMode, setEditMode] = useState(false);
@@ -38,6 +38,8 @@ export default function DashboardView() {
   const [savingTitleId, setSavingTitleId] = useState(null);
   const [deletingGenerationId, setDeletingGenerationId] = useState(null);
   const [cardErrorById, setCardErrorById] = useState({});
+  const [changingVisibilityId, setChangingVisibilityId] = useState(null);
+  const [visibilityNotice, setVisibilityNotice] = useState({});
 
   useEffect(() => {
     let cancelled = false;
@@ -125,6 +127,10 @@ export default function DashboardView() {
     }
 
     setUnlockStatus("idle");
+    if (accountsEnabled) {
+      window.location.assign("/sign-in");
+      return;
+    }
     setUnlockPassword("");
     setUnlockModalOpen(true);
   };
@@ -222,10 +228,31 @@ export default function DashboardView() {
     }
   };
 
+  const changeVisibility = async (generation) => {
+    const visibility = generation.visibility === "public" ? "private" : "public";
+    if (visibility === "public" && !window.confirm(
+      `Publish "${generation.title}"? Anyone will be able to find it in Lessons and open its text, translations, source details and any stored audio.`,
+    )) return;
+    setChangingVisibilityId(generation.id);
+    clearCardError(generation.id);
+    try {
+      const response = await fetch(`/api/dashboard/generations/${encodeURIComponent(generation.id)}`, {
+        method: "PATCH", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visibility }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.generation) throw new Error(payload.message || payload.error || "Visibility could not be changed.");
+      setGenerations((current) => current.map((lesson) => lesson.id === generation.id ? payload.generation : lesson));
+      setVisibilityNotice((current) => ({ ...current, [generation.id]: visibility === "public"
+        ? "Published. Anyone can open this lesson." : "Unpublished. New public requests are blocked; previously saved copies cannot be recalled." }));
+    } catch (error) { setCardError(generation.id, error.message || "Visibility could not be changed."); }
+    finally { setChangingVisibilityId(null); }
+  };
+
   const deleteGeneration = async (generation) => {
     if (
       !window.confirm(
-        `Delete "${generation.title || "this generation"}" from the shared dashboard?`,
+        `Delete "${generation.title || "this generation"}" from your saved lessons?`,
       )
     ) {
       return;
@@ -274,7 +301,7 @@ export default function DashboardView() {
               Cross Lang
             </p>
             <h1 className="mt-1 text-2xl font-semibold tracking-normal">
-              Shared Dashboard
+              Lessons
             </h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -298,7 +325,7 @@ export default function DashboardView() {
         </header>
 
         {status === "loading" ? (
-          <p className="py-8 text-sm text-[var(--muted)]">Loading saved reels.</p>
+          <p className="py-8 text-sm text-[var(--muted)]">Loading lessons.</p>
         ) : null}
 
         {status === "error" ? (
@@ -309,7 +336,7 @@ export default function DashboardView() {
 
         {status === "ready" && generations.length === 0 ? (
           <p className="py-8 text-sm text-[var(--muted)]">
-            No saved generations yet.
+            No lessons to show yet. Save a lesson in the editor to start your collection.
           </p>
         ) : null}
 
@@ -317,6 +344,7 @@ export default function DashboardView() {
           <section className="grid gap-3 py-5 sm:grid-cols-2 lg:grid-cols-3">
             {generations.map((generation) => (
               <article
+                aria-label={`Lesson: ${generation.title || "Untitled"}`}
                 className="flex min-h-[220px] flex-col rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-soft)]"
                 key={generation.id}
               >
@@ -343,6 +371,9 @@ export default function DashboardView() {
                   <p className="mt-1 text-xs text-[var(--muted)]">
                     {formatDate(generation.createdAt)}
                   </p>
+                  <p className="mt-2 text-xs font-semibold" data-testid="lesson-visibility">
+                    {generation.visibility === "public" ? "Public" : "Private"}{generation.canManage ? " · Your lesson" : ""}
+                  </p>
                 </div>
 
                 <p className="mt-4 line-clamp-3 min-h-[3.75rem] text-sm leading-5 text-[var(--muted)]">
@@ -350,15 +381,19 @@ export default function DashboardView() {
                 </p>
 
                 {generation.hasStoredAudio && generation.audioUrl ? (
-                  <audio
-                    className="mt-4 w-full"
-                    controls
-                    preload="none"
-                    src={generation.audioUrl}
-                  />
+                  <div className="mt-4">
+                    <p className="mb-2 text-xs font-semibold text-[var(--text)]">Stored audio copy</p>
+                    <audio
+                      className="w-full"
+                      controls
+                      preload="none"
+                      src={generation.audioUrl}
+                    />
+                    <p className="mt-1 text-xs text-[var(--muted)]">Service retention window is not yet guaranteed. Keep the source copy.</p>
+                  </div>
                 ) : generation.youtubeUrl ? (
                   <div className="mt-4 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-xs text-[var(--muted)]">
-                    <p className="font-semibold text-[var(--text)]">YouTube source</p>
+                    <p className="font-semibold text-[var(--text)]">Reference-only lesson · no stored audio</p>
                     <a
                       className="mt-1 block break-all text-[var(--accent)] underline-offset-2 hover:underline"
                       href={generation.youtubeUrl}
@@ -370,16 +405,27 @@ export default function DashboardView() {
                     {generation.segmentLabel ? (
                       <p className="mt-1">Segment: {generation.segmentLabel}</p>
                     ) : null}
-                    <p className="mt-1">No MP3 stored — re-convert when opening.</p>
+                    <p className="mt-1">Playback requires source access and re-conversion before opening.</p>
                   </div>
                 ) : (
                   <p className="mt-4 text-xs text-[var(--muted)]">
-                    No stored audio. Lyrics and project data only.
+                    Reference-only lesson. No stored audio or restorable source is attached; re-upload audio to restore playback.
                   </p>
                 )}
 
+                {generation.canManage && (accountsEnabled || editMode) ? (
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <button type="button" className="min-h-10 rounded-lg border border-[var(--border)] px-3 text-sm font-semibold disabled:opacity-50"
+                      disabled={changingVisibilityId === generation.id || deletingGenerationId === generation.id}
+                      onClick={() => { void changeVisibility(generation); }}>
+                      {changingVisibilityId === generation.id ? "Updating…" : generation.visibility === "public" ? "Unpublish" : "Publish"}
+                    </button>
+                    {generation.visibility === "public" ? <Link className="text-sm underline" href={`/?generation=${encodeURIComponent(generation.id)}`}>Open shared lesson</Link> : null}
+                  </div>
+                ) : null}
+                {visibilityNotice[generation.id] ? <p role="status" className="mt-2 text-xs text-[var(--muted)]">{visibilityNotice[generation.id]}</p> : null}
                 {cardErrorById[generation.id] ? (
-                  <p className="mt-3 text-sm font-medium text-[var(--danger)]">
+                  <p role="alert" className="mt-3 text-sm font-medium text-[var(--danger)]">
                     {cardErrorById[generation.id]}
                   </p>
                 ) : null}
@@ -388,7 +434,7 @@ export default function DashboardView() {
                   <span className="text-xs font-medium text-[var(--muted)]">
                     {formatDuration(generation.audioDurationSeconds)}
                   </span>
-                  {editMode ? (
+                  {editMode && generation.canManage ? (
                     editingGenerationId === generation.id ? (
                       <div className="flex flex-wrap items-center justify-end gap-2">
                         <button
@@ -457,7 +503,7 @@ export default function DashboardView() {
           >
             <h2 className="text-lg font-semibold">Unlock edit mode</h2>
             <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-              Enter the generation password to edit shared dashboard items.
+              Enter the generation password to manage lessons owned by this browser session.
             </p>
             <label className="mt-4 block">
               <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">

@@ -1,0 +1,94 @@
+{
+  "date": "2026-11-23",
+  "timezone": "Asia/Shanghai",
+  "sourceCommit": "b140685",
+  "scope": "Local source review, Chrome UI, responsive 390x844 viewport, actual configured OpenAI/RapidAPI/MongoDB/R2 APIs. No payment or publication. No application source changes.",
+  "ai": [
+    {
+      "sample": "hindi-25s",
+      "inputSeconds": 25,
+      "generateSeconds": 26.891,
+      "timingSeconds": 10.658,
+      "generatedLines": 3,
+      "status": "done",
+      "accountingStatus": "settled",
+      "observations": [
+        "Generated only first phrase; timing transcript included a second omitted phrase. All 3 generated lines reported high confidence, with no timing quality flags."
+      ]
+    },
+    {
+      "sample": "mandarin",
+      "inputSeconds": 10.637914,
+      "generateSeconds": 28.426,
+      "timingSeconds": 8.116,
+      "generatedLines": 5,
+      "status": "done",
+      "accountingStatus": "settled",
+      "observations": [
+        "All 5 returned lines are single word tokens; not usable as individual Chinese vocabulary.",
+        "Known source 今天的天气很好 became 今天天气很好, dropping 的."
+      ]
+    }
+  ],
+  "youtube": {
+    "status": "complete",
+    "input": "https://www.youtube.com/watch?v=YE7VzlLtp-4",
+    "requestedSegmentSeconds": 12,
+    "elapsedSeconds": 10.63,
+    "provider": "RapidAPI via application endpoint"
+  },
+  "serverExport": {
+    "status": "done",
+    "durationSeconds": 10.688,
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "videoCodec": "H.264",
+    "audioCodec": "AAC",
+    "bytes": 865188,
+    "elapsedSeconds": 54.907,
+    "coldStartNote": "Included automatic download of Chrome Headless Shell"
+  },
+  "browserExport": {
+    "status": "error",
+    "message": "Invalid state",
+    "scope": "Observed once in controlled Chrome. No successful browser-capture export; root cause not established. Different path from server export."
+  },
+  "persistence": {
+    "saveStatus": 201,
+    "audioStored": true,
+    "ownerReadStatus": 200,
+    "otherSessionReadStatus": 404,
+    "mediaReadStatus": 200,
+    "testProjectDeleted": true,
+    "r2SmokePutHeadDeletePassed": true,
+    "browserReloadRestoredAudioAndLyrics": true
+  },
+  "billing": {
+    "displayedBalanceBeforePence": 560,
+    "displayedBalanceAfterPence": 559,
+    "debitPence": 1,
+    "appEstimatedAICostPence": 2.11945,
+    "providerInvoiceVerified": false,
+    "pricingVersion": "openai-seed-2026-07-09-user-review-required",
+    "paymentMode": "live",
+    "paymentAttempted": false
+  },
+  "checks": {
+    "testFilesPassed": 68,
+    "testFilesFailed": 1,
+    "testsPassed": 426,
+    "testsFailed": 3,
+    "failedFile": "lib/word-board.test.js",
+    "lintErrors": 4,
+    "lintWarnings": 1,
+    "productionBuild": "passed"
+  },
+  "limitations": [
+    "Two short inputs are not a language-quality benchmark.",
+    "No real iOS/Android device, load test, payment/webhook checkout test, or deployed-host test.",
+    "Responsive viewport retains desktop browser capabilities.",
+    "Timing confidence is app-reported, not independent acoustic validation.",
+    "Development UI stall was not reproduced in production build; not counted as confirmed app defect."
+  ]
+}

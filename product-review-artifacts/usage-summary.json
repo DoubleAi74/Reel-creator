@@ -1,0 +1,82 @@
+[
+  {
+    "name": "hindi-25s",
+    "usageCalls": 7,
+    "appEstimatedCostPence": 0.87705,
+    "priceTableVersions": [
+      "openai-seed-2026-07-09-user-review-required"
+    ],
+    "phases": [
+      {
+        "phase": "enrich",
+        "calls": 3,
+        "rawCostMicros": 413025,
+        "models": [
+          "gpt-5.4-mini",
+          "gpt-5.4"
+        ],
+        "chargedMinor": 0
+      },
+      {
+        "phase": "time",
+        "calls": 1,
+        "rawCostMicros": 250000,
+        "models": [
+          "whisper-1"
+        ],
+        "chargedMinor": 0
+      },
+      {
+        "phase": "transcribe",
+        "calls": 3,
+        "rawCostMicros": 214025,
+        "models": [
+          "gpt-4o-transcribe",
+          "gpt-4o",
+          "gpt-5.4-mini"
+        ],
+        "chargedMinor": 0
+      }
+    ]
+  },
+  {
+    "name": "mandarin",
+    "usageCalls": 7,
+    "appEstimatedCostPence": 1.2424,
+    "priceTableVersions": [
+      "openai-seed-2026-07-09-user-review-required"
+    ],
+    "phases": [
+      {
+        "phase": "enrich",
+        "calls": 3,
+        "rawCostMicros": 914000,
+        "models": [
+          "gpt-5.4-mini",
+          "gpt-5.4"
+        ],
+        "chargedMinor": 1
+      },
+      {
+        "phase": "time",
+        "calls": 1,
+        "rawCostMicros": 110000,
+        "models": [
+          "whisper-1"
+        ],
+        "chargedMinor": 0
+      },
+      {
+        "phase": "transcribe",
+        "calls": 3,
+        "rawCostMicros": 218400,
+        "models": [
+          "gpt-4o-transcribe",
+          "gpt-4o",
+          "gpt-5.4-mini"
+        ],
+        "chargedMinor": 0
+      }
+    ]
+  }
+]

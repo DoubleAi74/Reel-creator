@@ -1,3 +1,5 @@
+import { isAccountsEnabled } from "../../../../../lib/accounts/config";
+import { currentPrincipal, withAccountAccess } from "../../../../../lib/accounts/request-context";
 import { NextResponse } from "next/server";
 
 import { isCreditsEnabled } from "../../../../../lib/credits/flags.js";
@@ -35,7 +37,7 @@ function safeOrderErrorDetails(error) {
   };
 }
 
-export async function GET(request, context) {
+async function handleGET(request, context) {
   if (!isCreditsEnabled()) {
     return NextResponse.json({ enabled: false, error: "credits_disabled" }, { status: 404 });
   }
@@ -58,6 +60,7 @@ export async function GET(request, context) {
 
     const order = await PaymentOrder.findOne({
       publicReference: orderId,
+      ...(isAccountsEnabled() ? { ownerUserId: currentPrincipal().userId } : { ownerUserId: null }),
     }).lean();
 
     if (!order) {
@@ -92,3 +95,5 @@ export async function GET(request, context) {
     );
   }
 }
+
+export const GET = withAccountAccess(handleGET, { required: true });

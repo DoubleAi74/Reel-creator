@@ -1,12 +1,15 @@
+import { requestSessionId } from "../../../lib/accounts/request-context.js";
+import { assertAssetReadConfiguration } from "../../../lib/security/asset-read-token.js";
+import { withMutationGuard } from "../../../lib/security/mutation-guard.js";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 import {
-  findSessionIdForAsset,
   readAssetMetadata,
   SESSION_COOKIE_NAME,
   touchSessionAndSweep,
 } from "@/lib/files";
+import { validateProjectInput } from "@/lib/validate";
 import { normalizeTextLayerMode } from "@/lib/render/formats";
 import { runRenderJob } from "@/lib/render/render-job";
 import {
@@ -17,51 +20,17 @@ import {
 } from "@/lib/render/store";
 
 export const runtime = "nodejs";
-const SESSION_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24;
-
-function createJsonResponse(payload, { sessionIdToRestore, status = 200 } = {}) {
-  const response = NextResponse.json(payload, { status });
-
-  if (sessionIdToRestore) {
-    response.cookies.set(SESSION_COOKIE_NAME, sessionIdToRestore, {
-      httpOnly: true,
-      maxAge: SESSION_COOKIE_MAX_AGE_SECONDS,
-      path: "/",
-      sameSite: "lax",
-    });
-  }
-
-  return response;
+function createJsonResponse(payload, { status = 200 } = {}) {
+  return NextResponse.json(payload, { status });
+}
+function badRequest(message, status = 400) {
+  return createJsonResponse({ error: message }, { status });
 }
 
-function badRequest(message, status = 400, options = {}) {
-  return createJsonResponse({ error: message }, { ...options, status });
-}
-
-async function resolveSessionIdForAudioAsset(sessionIdFromCookie, audioAssetId) {
-  if (sessionIdFromCookie) {
-    try {
-      await readAssetMetadata(sessionIdFromCookie, audioAssetId);
-
-      return {
-        recovered: false,
-        sessionId: sessionIdFromCookie,
-      };
-    } catch {}
-  }
-
-  const recoveredSessionId = await findSessionIdForAsset(audioAssetId);
-
-  return {
-    recovered: Boolean(recoveredSessionId),
-    sessionId: recoveredSessionId,
-  };
-}
-
-export async function POST(request) {
+async function handlePOST(request) {
   try {
     const cookieStore = await cookies();
-    const sessionIdFromCookie = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    const sessionIdFromCookie = requestSessionId(cookieStore);
 
     const payload = await request.json();
     const audioAssetId = payload?.audioAssetId;
@@ -82,16 +51,38 @@ export async function POST(request) {
       return badRequest("backgroundAssetId must be a non-empty string.");
     }
 
-    const { recovered, sessionId } = await resolveSessionIdForAudioAsset(
-      sessionIdFromCookie,
-      audioAssetId,
-    );
-
-    if (!sessionId) {
-      return badRequest("Upload an MP3 in this session before exporting.");
+    const sessionId = sessionIdFromCookie;
+    if (!sessionId) return badRequest("Audio asset not found.", 404);
+    let background;
+    try {
+      const audio = await readAssetMetadata(sessionId, audioAssetId);
+      if (audio.kind !== "audio") return badRequest("Audio asset not found.", 404);
+      if (backgroundAssetId) {
+        background = await readAssetMetadata(sessionId, backgroundAssetId);
+        if (!["image", "video"].includes(background.kind)) return badRequest("Background asset not found.", 404);
+      }
+    } catch {
+      return badRequest("Asset not found.", 404);
     }
-
-    const sessionIdToRestore = recovered ? sessionId : null;
+    const project = validateProjectInput(payload?.project);
+    const sectionEnd = project.audio.endOffset ?? project.audio.duration;
+    if (!(project.audio.duration > 0) || !(sectionEnd > project.audio.startOffset)) {
+      return badRequest("The project must include a non-empty audio section.");
+    }
+    if (!transparent && ["image", "video"].includes(project.background.type) && !backgroundAssetId) {
+      return badRequest("Upload the project background before exporting.");
+    }
+    if (!transparent && background && background.kind !== project.background.type) {
+      return badRequest("The uploaded background does not match the project background type.");
+    }
+    if (!transparent && project.background.type === "video" && !(background?.durationSec > 0)) {
+      return badRequest("The video background must have a valid duration.");
+    }
+    try {
+      assertAssetReadConfiguration();
+    } catch {
+      return badRequest("Render media access is not configured. Contact the operator.", 503);
+    }
     const sweptSessionIds = await touchSessionAndSweep(sessionId);
 
     removeRenderJobsForSessions(sweptSessionIds);
@@ -105,7 +96,7 @@ export async function POST(request) {
             "A render is already queued or running for this session. Wait for it to finish before starting another.",
           jobId: inFlightJob.jobId,
         },
-        { sessionIdToRestore, status: 409 },
+        { status: 409 },
       );
     }
 
@@ -121,17 +112,19 @@ export async function POST(request) {
         audioAssetId,
         backgroundAssetId,
         job,
-        project: payload?.project,
-        requestUrl: request.url,
+        project,
+        requestUrl: process.env.APP_ORIGIN || request.url,
         textLayerMode,
         transparent,
       }),
     );
 
-    return createJsonResponse({ jobId: job.jobId }, { sessionIdToRestore });
+    return createJsonResponse({ jobId: job.jobId });
   } catch (error) {
     return badRequest(
       error instanceof Error ? error.message : "Render could not be started.",
     );
   }
 }
+
+export const POST = withMutationGuard(handlePOST, { resource: "render", limit: 10, maxBytes: 1024 * 1024 });

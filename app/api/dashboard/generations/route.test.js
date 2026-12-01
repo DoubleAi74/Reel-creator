@@ -84,7 +84,9 @@ describe("POST /api/dashboard/generations", () => {
         audioDurationSeconds: 12,
         createdAt: new Date("2026-01-01T00:00:00.000Z"),
         ownerScope: { sessionId: "session-save-test", type: "session" },
-        public: true,
+        saved: true,
+        visibility: "private",
+        public: false,
         r2Status: "not_required",
         snapshot: {
           project: {
@@ -176,6 +178,7 @@ describe("POST /api/dashboard/generations", () => {
         createdAt: new Date("2026-01-01T00:00:00.000Z"),
         ownerScope: { sessionId: "session-save-test", type: "session" },
         public: false,
+        saved: true,
         r2Status: "created",
         snapshot: { project: { lines: [] } },
         title: "Generation 1",
@@ -214,6 +217,7 @@ describe("POST /api/dashboard/generations", () => {
         _id: { toString: () => "bbbbbbbbbbbbbbbbbbbbbbbb" },
         ownerScope: { sessionId: "session-save-test", type: "session" },
         public: false,
+        saved: true,
         r2Status: "create_failed",
         snapshot: { project: { lines: [] } },
         title: "Untitled",

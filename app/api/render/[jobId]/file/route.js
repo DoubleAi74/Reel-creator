@@ -1,3 +1,4 @@
+import { requestSessionId, withAccountAccess } from "../../../../../lib/accounts/request-context.js";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { Readable } from "node:stream";
@@ -11,10 +12,10 @@ import { getRenderJob, removeRenderJobsForSessions } from "@/lib/render/store";
 
 export const runtime = "nodejs";
 
-export async function GET(_request, context) {
+async function handleGET(_request, context) {
   const { jobId } = await context.params;
   const cookieStore = await cookies();
-  const sessionId = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const sessionId = requestSessionId(cookieStore);
   const job = getRenderJob(jobId);
 
   if (!sessionId || !job || job.sessionId !== sessionId) {
@@ -62,3 +63,5 @@ export async function GET(_request, context) {
     },
   });
 }
+
+export const GET = withAccountAccess(handleGET);

@@ -1,3 +1,5 @@
+import { isAccountsEnabled } from "../../../../lib/accounts/config";
+import { currentPrincipal, withAccountAccess } from "../../../../lib/accounts/request-context";
 import { NextResponse } from "next/server";
 
 import {
@@ -61,7 +63,8 @@ function safeCheckoutErrorDetails(error) {
   };
 }
 
-export async function POST(request) {
+async function handlePOST(request) {
+  if (isAccountsEnabled()) return NextResponse.json({ error: "account_billing_pending", message: "Account payments are not available yet." }, { status: 503 });
   if (!isCreditsEnabled()) {
     return NextResponse.json({ enabled: false, error: "credits_disabled" }, { status: 404 });
   }
@@ -82,9 +85,13 @@ export async function POST(request) {
     await connectToDatabase();
 
     const environment = getSumUpEnvironment();
+    // Account billing remains disabled until D4 is approved. Keep the intended
+    // purchaser boundary here so it cannot regress when that gate is opened.
+    const ownerUserId = currentPrincipal()?.userId ?? null;
     const reusableOrder = await findReusablePendingPaymentOrder({
       amountMinor: body.amountMinor,
       currency: environment.SUMUP_CURRENCY,
+      ownerUserId,
     });
 
     if (
@@ -113,6 +120,7 @@ export async function POST(request) {
     const order = await createPendingPaymentOrder({
       amountMinor: body.amountMinor,
       currency: environment.SUMUP_CURRENCY,
+      ownerUserId,
     });
     const checkout = await createHostedCheckout({
       amount: minorToMajorUnit(order.amountMinor),
@@ -163,3 +171,5 @@ export async function POST(request) {
     );
   }
 }
+
+export const POST = withAccountAccess(handlePOST, { required: true });

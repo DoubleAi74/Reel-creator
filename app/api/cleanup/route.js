@@ -1,3 +1,6 @@
+import { requestSessionId } from "../../../lib/accounts/request-context.js";
+import { withMutationGuard, SESSION_COOKIE_OPTIONS } from "../../../lib/security/mutation-guard.js";
+import { getActiveJobSessionIds } from "../../../lib/ai/transcribe-store";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
@@ -28,13 +31,13 @@ function resolveRequestedSessionId(payload) {
   return trimmedSessionId.length > 0 ? trimmedSessionId : null;
 }
 
-export async function POST(request) {
+async function handlePOST(request) {
   try {
     const cookieStore = await cookies();
-    const cookieSessionId = cookieStore.get(SESSION_COOKIE_NAME)?.value ?? null;
+    const cookieSessionId = requestSessionId(cookieStore) ?? null;
     const payload = await request.json().catch(() => ({}));
     const requestedSessionId = resolveRequestedSessionId(payload);
-    const sessionId = cookieSessionId ?? requestedSessionId;
+    const sessionId = cookieSessionId;
 
     if (!sessionId) {
       return badRequest("No session is available to clean up.");
@@ -48,6 +51,9 @@ export async function POST(request) {
       return badRequest("sessionId does not match the current session cookie.");
     }
 
+    if (getActiveJobSessionIds().includes(sessionId)) {
+      return badRequest("Transcription is still queued or running for this session.", 409);
+    }
     if (findInFlightRenderForSession(sessionId)) {
       return badRequest(
         "A render is still queued or running for this session. Wait for it to finish before cleaning up.",
@@ -75,7 +81,7 @@ export async function POST(request) {
 
     if (cookieSessionId === sessionId) {
       response.cookies.set(SESSION_COOKIE_NAME, "", {
-        httpOnly: true,
+        ...SESSION_COOKIE_OPTIONS,
         maxAge: 0,
         path: "/",
         sameSite: "lax",
@@ -90,3 +96,5 @@ export async function POST(request) {
     );
   }
 }
+
+export const POST = withMutationGuard(handlePOST, { resource: "cleanup", limit: 30, maxBytes: 16 * 1024 });

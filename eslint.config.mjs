@@ -7,6 +7,10 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    ".next-ci/**",
+    ".next-live-*/**",
+    "playwright-report/**",
+    "test-results/**",
     "**/.next/**",
     "Temp_prototype_parts/**",
     "out/**",

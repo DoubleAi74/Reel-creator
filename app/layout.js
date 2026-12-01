@@ -1,3 +1,5 @@
+import { AccountProvider } from "../components/account-boundary";
+import { isAccountsEnabled } from "../lib/accounts/config";
 import "@fontsource/noto-sans/400.css";
 import "@fontsource/noto-sans/500.css";
 import "@fontsource/noto-sans/700.css";
@@ -148,6 +150,8 @@ const cssReadyScript = `
 })();
 `;
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Cross Lang",
   description: "Language is connection, connection is life.",
@@ -170,7 +174,7 @@ export default function RootLayout({ children }) {
           id="css-ready-guard"
           dangerouslySetInnerHTML={{ __html: cssReadyScript }}
         />
-        {children}
+        {isAccountsEnabled() ? <AccountProvider>{children}</AccountProvider> : children}
       </body>
     </html>
   );

@@ -32,6 +32,7 @@ async function createGeneration(overrides = {}) {
     r2Status: "created",
     saved: true,
     public: true,
+    visibility: overrides.public === false ? "private" : "public",
     userTitled: true,
     snapshot: {
       project: {

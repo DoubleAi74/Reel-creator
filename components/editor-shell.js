@@ -1,8 +1,9 @@
 "use client";
 
-import { startTransition, useEffect, useEffectEvent, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { EditorProvider } from "@/components/editor-context";
+import { useAccountIdentity } from "@/components/account-boundary";
 import { useEditorState } from "@/components/editor-state";
 import { EditorHeader } from "@/components/editor-header";
 import { EditorModals } from "@/components/editor-modals";
@@ -210,25 +211,25 @@ function stripEmbeddedYoutubeAudio(asset) {
 
 // localStorage is a best-effort recovery cache, not the source of truth, so all
 // access is wrapped: a disabled/full store simply degrades to no autosave.
-function readAutosaveRaw() {
+function readAutosaveRaw(storageKey) {
   try {
-    return window.localStorage.getItem(AUTOSAVE_STORAGE_KEY);
+    return window.localStorage.getItem(storageKey);
   } catch {
     return null;
   }
 }
 
-function writeAutosaveRaw(value) {
+function writeAutosaveRaw(value, storageKey) {
   try {
-    window.localStorage.setItem(AUTOSAVE_STORAGE_KEY, value);
+    window.localStorage.setItem(storageKey, value);
   } catch {
     // Ignore quota / private-mode errors — autosave is non-essential.
   }
 }
 
-function clearAutosaveRaw() {
+function clearAutosaveRaw(storageKey) {
   try {
-    window.localStorage.removeItem(AUTOSAVE_STORAGE_KEY);
+    window.localStorage.removeItem(storageKey);
   } catch {
     // Ignore — nothing to recover is an acceptable outcome.
   }
@@ -703,11 +704,14 @@ function getLineNumber(lines = [], lineId) {
 }
 
 export function EditorShell({
+  accountsEnabled = false,
   creditsEnabled = false,
   debugProbe = null,
   openGenerationId = "",
   project,
 }) {
+  const { signedIn, userId } = useAccountIdentity();
+  const autosaveStorageKey = accountsEnabled ? `${AUTOSAVE_STORAGE_KEY}:account:${userId || "guest"}` : AUTOSAVE_STORAGE_KEY;
   const [activeSection, setActiveSection] = useState("audio");
   const previousActiveSectionRef = useRef(activeSection);
   const [audioUpload, setAudioUpload] = useState({
@@ -2753,7 +2757,7 @@ export function EditorShell({
   // Clear the autosave and reset to a blank slate. The explicit path for
   // starting fresh so a recovered project can be deliberately discarded.
   const handleStartNewProject = () => {
-    clearAutosaveRaw();
+    clearAutosaveRaw(autosaveStorageKey);
     appliedTranscribeJobIdRef.current = null;
 
     const previousAssetId = audioUpload.asset?.assetId;
@@ -2880,19 +2884,19 @@ export function EditorShell({
         type: "audio/mpeg",
       });
 
-      const formData = new FormData();
-      formData.append("file", sampleFile);
-      formData.append("kind", "audio");
-
-      const uploadResponse = await fetch("/api/upload", {
-        body: formData,
-        credentials: "same-origin",
-        method: "POST",
-      });
-      const payload = await uploadResponse.json();
-
-      if (!uploadResponse.ok) {
-        throw new Error(payload.error ?? "Sample upload failed.");
+      const guestDemo = accountsEnabled && !signedIn;
+      let payload = { assetId: "bundled-demo", name: SAMPLE_AUDIO_NAME, kind: "audio" };
+      if (!guestDemo) {
+        const formData = new FormData();
+        formData.append("file", sampleFile);
+        formData.append("kind", "audio");
+        const uploadResponse = await fetch("/api/upload", {
+          body: formData,
+          credentials: "same-origin",
+          method: "POST",
+        });
+        payload = await uploadResponse.json();
+        if (!uploadResponse.ok) throw new Error(payload.message ?? payload.error ?? "Sample upload failed.");
       }
 
       const durationSec = await readAudioDuration(sampleFile).catch(() => null);
@@ -2926,7 +2930,7 @@ export function EditorShell({
       setAudioObjectUrl(nextObjectUrl);
       setAudioUpload({
         asset: nextAsset,
-        message: `${payload.name} uploaded successfully.`,
+        message: guestDemo ? "Sample ready. Sign in to upload, process or save your own audio." : `${payload.name} uploaded successfully.`,
         status: "success",
       });
       setBackgroundUpload(createBackgroundUploadState(nextProject.background));
@@ -2940,7 +2944,7 @@ export function EditorShell({
       setAutoLyricsState(createIdleAutoLyricsState());
       setAutoTimingState(createIdleAutoTimingState());
       setJsonNotice({
-        message: "Sample project loaded. The demo track and lyrics are ready.",
+        message: guestDemo ? "Sample ready. Sign in to upload, process or save your own audio." : "Sample project loaded. The demo track and lyrics are ready.",
         status: "success",
       });
     } catch (error) {
@@ -3527,9 +3531,9 @@ export function EditorShell({
   };
 
   // Apply a completed auto-lyrics result by replacing all lines with the
-  // transcription output. An effect event so the poll loop and mount recovery
-  // can both invoke it against the latest editor state.
-  const applyAutoLyricsResult = useEffectEvent((finalPayload) => {
+  // transcription output. A stable callback reads the project ref so both event handlers and
+  // polling apply results to the latest editor state.
+  const applyAutoLyricsResult = useCallback((finalPayload) => {
     if (!Array.isArray(finalPayload?.lines) || finalPayload.lines.length === 0) {
       setAutoLyricsState({
         detail: "",
@@ -3590,9 +3594,9 @@ export function EditorShell({
       status: "success",
       title: "Lyrics ready",
     });
-  });
+  }, []);
 
-  const applyEnrichResult = useEffectEvent((payload) => {
+  const applyEnrichResult = useCallback((payload) => {
     if (!Array.isArray(payload?.lines) || payload.lines.length === 0) {
       setAutoLyricsState({
         detail: "",
@@ -3652,7 +3656,7 @@ export function EditorShell({
       status: "success",
       title: "Lyrics enriched",
     });
-  });
+  }, []);
 
   const handleRunPipeline = async () => {
     if (
@@ -3841,7 +3845,7 @@ export function EditorShell({
     } finally {
       pipelineRunInFlightRef.current = false;
 
-      if (pipelineSucceeded && lastCompletedJobId && creditState.enabled) {
+      if (pipelineSucceeded && lastCompletedJobId && (accountsEnabled || creditState.enabled)) {
         setGenerationSave({
           assetId: pipelineAssetId,
           finalJobId: lastCompletedJobId,
@@ -3874,7 +3878,7 @@ export function EditorShell({
   };
 
   const handleOpenSaveModal = () => {
-    if (!creditState.enabled) {
+    if (!accountsEnabled && !creditState.enabled) {
       return;
     }
 
@@ -3895,7 +3899,7 @@ export function EditorShell({
       return;
     }
 
-    if (saveIncludeMp3 && !saveAudioPassword.trim()) {
+    if (!accountsEnabled && saveIncludeMp3 && !saveAudioPassword.trim()) {
       return;
     }
 
@@ -3919,7 +3923,7 @@ export function EditorShell({
   };
 
   const handleSaveGenerationSubmit = async ({ title = "" } = {}) => {
-    if (!creditState.enabled) {
+    if (!accountsEnabled && !creditState.enabled) {
       return;
     }
 
@@ -3944,7 +3948,7 @@ export function EditorShell({
     let includeMp3 = saveIncludeMp3 === true;
     const audioPassword = saveAudioPassword.trim();
 
-    if (includeMp3 && !audioPassword) {
+    if (!accountsEnabled && includeMp3 && !audioPassword) {
       setGenerationSave({
         ...ready,
         message: "Enter the MP3 save password, or uncheck Save MP3.",
@@ -4018,14 +4022,14 @@ export function EditorShell({
       const audioNote =
         payload.audioStored === true
           ? " MP3 audio stored."
-          : " YouTube/segment reference saved (no MP3).";
+          : audioSourceReference?.type === "youtube" ? " YouTube/segment reference saved (no MP3)." : " Lyrics and project saved (no MP3).";
       const again =
         payload.alreadyExisted === true ? " (updated existing card)" : "";
 
       setGenerationSave({
         ...ready,
         generationId: payload.id ?? payload.generation?.id ?? null,
-        message: `Saved “${savedTitle}”.${audioNote}${again}`,
+        message: `Saved “${savedTitle}”. ${payload.generation?.visibility === "public" ? "This lesson is public." : "Private — publish from Lessons when you choose."}${audioNote}${again}`,
         status: "saved",
       });
       setIsSaveModalOpen(false);
@@ -4044,9 +4048,9 @@ export function EditorShell({
   };
 
   // Apply a completed auto-time result by merging returned timing into the
-  // existing lines (matched by id), preserving gloss/roman. An effect event so
-  // the poll loop and mount recovery can both invoke it with the latest lines.
-  const applyAutoTimingResult = useEffectEvent((payload) => {
+  // existing lines (matched by id), preserving gloss/roman. A stable callback reads
+  // the project ref for both synchronous responses and polling recovery.
+  const applyAutoTimingResult = useCallback((payload) => {
     if (!Array.isArray(payload?.lines) || payload.lines.length === 0) {
       setAutoTimingState({
         detail: "",
@@ -4145,7 +4149,7 @@ export function EditorShell({
           : "No timestamp results were found. Use tap timing below.",
       status: timingSummary.timedCount > 0 ? "success" : "danger",
     });
-  });
+  }, []);
 
   const handleAutoRenderDownload = useEffectEvent((fileUrl, fallbackName) => {
     void runRenderDownload({
@@ -4728,7 +4732,7 @@ export function EditorShell({
       ignore = true;
       window.clearTimeout(timeoutId);
     };
-  }, [transcription]);
+  }, [transcription, applyAutoLyricsResult, applyAutoTimingResult, applyEnrichResult]);
 
   // One-time autosave recovery. Restores the saved project, audio asset, and
   // transcription pointer BEFORE the autosave write effect is allowed to run, so
@@ -4742,10 +4746,10 @@ export function EditorShell({
     let cancelled = false;
 
     const restore = async () => {
-      const restored = decodeAutosave(readAutosaveRaw());
+      const restored = decodeAutosave(readAutosaveRaw(autosaveStorageKey));
 
       if (!restored) {
-        clearAutosaveRaw();
+        clearAutosaveRaw(autosaveStorageKey);
         autosaveHydratedRef.current = true;
         return;
       }
@@ -4856,11 +4860,11 @@ export function EditorShell({
     return () => {
       cancelled = true;
     };
-  }, [debugProbe]);
+  }, [debugProbe, autosaveStorageKey]);
 
   // Keep Save enabled when lyrics + audio exist (including after refresh).
   useEffect(() => {
-    if (debugProbe || !autosaveHydratedRef.current || !creditState.enabled) {
+    if (debugProbe || !autosaveHydratedRef.current || (!accountsEnabled && !creditState.enabled)) {
       return;
     }
 
@@ -4893,6 +4897,7 @@ export function EditorShell({
     audioObjectUrl,
     audioUpload.asset?.assetId,
     creditState.enabled,
+    accountsEnabled,
     debugProbe,
     projectState.lines,
   ]);
@@ -4913,6 +4918,7 @@ export function EditorShell({
           project: projectState,
           transcription,
         }),
+        autosaveStorageKey,
       );
     }, 700);
 
@@ -4921,6 +4927,7 @@ export function EditorShell({
     };
   }, [
     audioUpload.asset,
+    autosaveStorageKey,
     debugProbe,
     generationSave,
     projectState,
@@ -5506,6 +5513,7 @@ export function EditorShell({
             }}
             credit={{
               enabled: creditState.enabled,
+              accountsEnabled: accountsEnabled && signedIn,
               generationSave,
               onSaveAudioPasswordChange: handleSaveAudioPasswordChange,
               onSaveIncludeMp3Change: handleSaveIncludeMp3Change,
@@ -5991,6 +5999,7 @@ export function EditorShell({
       ) : null}
 
       <SaveGenerationModal
+        accountsEnabled={accountsEnabled}
         defaultTitle={projectState.meta?.title || ""}
         errorMessage={
           generationSave.status === "error" ? generationSave.message : ""
@@ -5998,6 +6007,7 @@ export function EditorShell({
         isOpen={isSaveModalOpen}
         isSaving={generationSave.status === "saving"}
         includeMp3={saveIncludeMp3}
+        onAudioStorageChange={handleSaveIncludeMp3Change}
         onClose={() => {
           if (generationSave.status !== "saving") {
             setIsSaveModalOpen(false);

@@ -1,3 +1,9 @@
+import { withPrivateNoStore } from "../../../../../lib/security/no-store";
+import { isAccountsEnabled } from "../../../../../lib/accounts/config";
+import { currentPrincipal, requestViewer } from "../../../../../lib/accounts/request-context";
+import { ownershipFilter } from "../../../../../lib/accounts/permissions";
+import { withAccountAccess } from "../../../../../lib/accounts/request-context.js";
+import { withMutationGuard } from "../../../../../lib/security/mutation-guard.js";
 import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 
@@ -15,6 +21,7 @@ import {
 import {
   buildGenerationVisibilityFilter,
   getSessionIdFromRequest,
+  isGenerationOwnedBySession,
 } from "../../../../../lib/generations/visibility.js";
 import { deleteGenerationAudioObject } from "../../../../../lib/r2/audio-r2-lifecycle.js";
 
@@ -25,6 +32,7 @@ function getLockedResponse() {
 }
 
 function hasEditUnlock(request) {
+  if (isAccountsEnabled()) return Boolean(currentPrincipal());
   return isGenerationUnlockCookieValid(
     getGenerationUnlockCookieValueFromRequest(request),
   );
@@ -81,8 +89,8 @@ async function findVisibleGeneration({ id, request }) {
   return { generation, sessionId };
 }
 
-export async function GET(_request, context) {
-  if (!isCreditsEnabled()) {
+async function handleGET(_request, context) {
+  if (!isCreditsEnabled() && !isAccountsEnabled()) {
     return NextResponse.json({ enabled: false, error: "credits_disabled" }, { status: 404 });
   }
 
@@ -120,8 +128,8 @@ export async function GET(_request, context) {
   }
 }
 
-export async function PATCH(request, context) {
-  if (!isCreditsEnabled()) {
+async function handlePATCH(request, context) {
+  if (!isCreditsEnabled() && !isAccountsEnabled()) {
     return NextResponse.json({ enabled: false, error: "credits_disabled" }, { status: 404 });
   }
 
@@ -136,19 +144,21 @@ export async function PATCH(request, context) {
     return getLockedResponse();
   }
 
-  let title;
-
+  let changes;
   try {
     const payload = await request.json();
-    title = normalizeDashboardTitle(payload?.title);
+    if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
+        Object.keys(payload).length === 0 || Object.keys(payload).some((key) => !["title", "visibility"].includes(key))) {
+      throw new Error("Provide a title or visibility change.");
+    }
+    changes = {};
+    if (Object.hasOwn(payload, "title")) changes.title = normalizeDashboardTitle(payload.title);
+    if (Object.hasOwn(payload, "visibility")) {
+      if (!["private", "public"].includes(payload.visibility)) throw new Error("Choose private or public visibility.");
+      changes.visibility = payload.visibility;
+    }
   } catch (error) {
-    return NextResponse.json(
-      {
-        error: "invalid_title",
-        message: error instanceof Error ? error.message : "Invalid title.",
-      },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "invalid_update", message: error instanceof Error ? error.message : "Invalid lesson update." }, { status: 400 });
   }
 
   try {
@@ -159,24 +169,31 @@ export async function PATCH(request, context) {
       request,
     });
 
-    if (!generation) {
+    if (!generation || !isGenerationOwnedBySession(generation, sessionId)) {
       return NextResponse.json({ error: "Generation not found." }, { status: 404 });
     }
 
-    const snapshot = buildSnapshotWithTitle(generation.snapshot, title);
+    const update = {};
+    if (Object.hasOwn(changes, "title")) {
+      update.title = changes.title;
+      // Preserve legacy publication provenance; changing it could publish an
+      // old record that has no explicit visibility field.
+      update.snapshot = buildSnapshotWithTitle(generation.snapshot, changes.title);
+    }
+    if (Object.hasOwn(changes, "visibility")) {
+      update.visibility = changes.visibility;
+      update.public = changes.visibility === "public";
+      update.visibilityChangedAt = new Date();
+    }
     const updatedGeneration = await Generation.findOneAndUpdate(
       {
         _id: id,
+        ...ownershipFilter(requestViewer(sessionId)),
         deletedAt: null,
         saved: true,
       },
       {
-        $set: {
-          public: true,
-          snapshot,
-          title,
-          userTitled: true,
-        },
+        $set: update,
       },
       {
         returnDocument: "after",
@@ -197,14 +214,14 @@ export async function PATCH(request, context) {
     });
 
     return NextResponse.json(
-      { error: "Generation title could not be updated." },
+      { error: "Lesson could not be updated." },
       { status: 500 },
     );
   }
 }
 
-export async function DELETE(request, context) {
-  if (!isCreditsEnabled()) {
+async function handleDELETE(request, context) {
+  if (!isCreditsEnabled() && !isAccountsEnabled()) {
     return NextResponse.json({ enabled: false, error: "credits_disabled" }, { status: 404 });
   }
 
@@ -222,12 +239,12 @@ export async function DELETE(request, context) {
   try {
     await connectToDatabase();
 
-    const { generation } = await findVisibleGeneration({
+    const { generation, sessionId } = await findVisibleGeneration({
       id,
       request,
     });
 
-    if (!generation) {
+    if (!generation || !isGenerationOwnedBySession(generation, sessionId)) {
       return NextResponse.json({ error: "Generation not found." }, { status: 404 });
     }
 
@@ -236,6 +253,7 @@ export async function DELETE(request, context) {
     await Generation.updateOne(
       {
         _id: id,
+        ...ownershipFilter(requestViewer(sessionId)),
         deletedAt: null,
         saved: true,
       },
@@ -243,6 +261,7 @@ export async function DELETE(request, context) {
         $set: {
           deletedAt: now,
           deleteRequestedAt: now,
+          visibility: "private",
           public: false,
           saved: false,
         },
@@ -268,3 +287,9 @@ export async function DELETE(request, context) {
     );
   }
 }
+
+export const PATCH = withMutationGuard(handlePATCH, { resource: "generation-edit", limit: 60, maxBytes: 16 * 1024 });
+
+export const DELETE = withMutationGuard(handleDELETE, { resource: "generation-edit", limit: 60, maxBytes: 16 * 1024 });
+
+export const GET = withPrivateNoStore(withAccountAccess(handleGET));
