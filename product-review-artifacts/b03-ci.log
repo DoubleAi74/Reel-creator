@@ -1,0 +1,125 @@
+
+> reel-creator@0.1.0 check:ci
+> npm run lint && npm test && npm run build:ci && npm run test:browser
+
+
+> reel-creator@0.1.0 lint
+> eslint
+
+
+> reel-creator@0.1.0 test
+> vitest run
+
+
+ RUN  v4.1.8 /Users/adamaldridge/Desktop/CL MAIN/Reel Creator
+
+
+ Test Files  79 passed (79)
+      Tests  487 passed (487)
+   Start at  21:41:24
+   Duration  13.15s (transform 2.81s, setup 0ms, import 9.88s, tests 72.78s, environment 7ms)
+
+
+> reel-creator@0.1.0 build:ci
+> node scripts/ci-app.mjs build
+
+▲ Next.js 16.2.7 (webpack)
+- Environments: .env.local
+
+  Creating an optimized production build ...
+⚠ Compiled with warnings in 2.8s
+
+./lib/youtube-audio/media-fetcher.js
+Module not found: Can't resolve 'undici' in '/Users/adamaldridge/Desktop/CL MAIN/Reel Creator/lib/youtube-audio'
+
+Import trace for requested module:
+./lib/youtube-audio/media-fetcher.js
+./lib/youtube-audio/processing.js
+./app/api/youtube-audio-segments/route.js
+
+✓ Compiled successfully in 5.0s
+  Running TypeScript ...
+  Finished TypeScript in 34ms ...
+  Collecting page data using 7 workers ...
+  Generating static pages using 7 workers (0/24) ...
+  Generating static pages using 7 workers (6/24) 
+  Generating static pages using 7 workers (12/24) 
+  Generating static pages using 7 workers (18/24) 
+✓ Generating static pages using 7 workers (24/24) in 250ms
+  Finalizing page optimization ...
+  Collecting build traces ...
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ○ /account
+├ ƒ /api/account
+├ ƒ /api/account/logout
+├ ƒ /api/ai/transcribe
+├ ƒ /api/ai/transcribe/[jobId]
+├ ƒ /api/assets/[assetId]
+├ ƒ /api/cleanup
+├ ƒ /api/credits/balance
+├ ƒ /api/credits/checkout
+├ ƒ /api/credits/orders/[orderId]
+├ ƒ /api/credits/unlock
+├ ƒ /api/dashboard/generations
+├ ƒ /api/dashboard/generations/[id]
+├ ƒ /api/dashboard/state
+├ ƒ /api/media/generations/[id]
+├ ƒ /api/render
+├ ƒ /api/render/[jobId]
+├ ƒ /api/render/[jobId]/file
+├ ƒ /api/upload
+├ ƒ /api/upload/background-video/complete
+├ ƒ /api/upload/background-video/config
+├ ƒ /api/upload/background-video/presign
+├ ƒ /api/webhooks/sumup
+├ ƒ /api/youtube-audio-segments
+├ ƒ /api/youtube-audio-segments/[jobId]
+├ ƒ /api/youtube-audio/config
+├ ○ /apple-icon.png
+├ ƒ /dashboard
+├ ƒ /debug/timing-probe
+├ ƒ /payment/return
+├ ƒ /sign-in/[[...sign-in]]
+└ ƒ /sign-up/[[...sign-up]]
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+
+> reel-creator@0.1.0 test:browser
+> playwright test
+
+[WebServer] (node:83145) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 7 tests using 1 worker
+
+(node:83153) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [desktop-chromium] › tests/browser/editor.spec.js:24:5 › loads the bundled sample through the real upload endpoint (684ms)
+  ✓  2 [desktop-chromium] › tests/browser/editor.spec.js:39:5 › imports and edits a lesson, selects words, and recovers uploaded audio after reload (1.9s)
+[WebServer] [upload] failed {
+[WebServer]   message: 'Only MP3 audio files are supported right now.',
+[WebServer]   vercel: false
+[WebServer] }
+  ✓  3 [desktop-chromium] › tests/browser/editor.spec.js:84:5 › rejects malformed audio without replacing the project (403ms)
+[WebServer] 
+[WebServer] Hardware accelerated encoding disabled - "crf" option is not supported with hardware acceleration
+  ✓  4 [desktop-chromium] › tests/browser/session-api.spec.js:5:5 › two real API sessions stay isolated and the owner's signed-media render completes (3.7s)
+(node:83347) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  5 [mobile-chromium] › tests/browser/editor.spec.js:24:5 › loads the bundled sample through the real upload endpoint (521ms)
+  ✓  6 [mobile-chromium] › tests/browser/editor.spec.js:39:5 › imports and edits a lesson, selects words, and recovers uploaded audio after reload (1.8s)
+[WebServer] [upload] failed {
+[WebServer]   message: 'Only MP3 audio files are supported right now.',
+[WebServer]   vercel: false
+[WebServer] }
+  ✓  7 [mobile-chromium] › tests/browser/editor.spec.js:84:5 › rejects malformed audio without replacing the project (332ms)
+
+  7 passed (11.1s)

@@ -1,0 +1,77 @@
+
+> reel-creator@0.1.0 test
+> vitest run
+
+
+ RUN  v4.1.8 /Users/adamaldridge/Desktop/CL MAIN/Reel Creator
+
+ ❯ lib/word-board.test.js (31 tests | 3 failed) 15ms
+     × counts wrapped tile rows as taller than one ruled row 5ms
+     × packs page-mode lines by each line's actual wrapped height 1ms
+     × returns a source-line page map for follow paging 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  lib/word-board.test.js > estimateWrappedLineHeight > counts wrapped tile rows as taller than one ruled row
+AssertionError: expected 109 to be 119 // Object.is equality
+
+- Expected
++ Received
+
+- 119
++ 109
+
+ ❯ lib/word-board.test.js:235:20
+    233|       tileScale: 1,
+    234|     });
+    235|     expect(height).toBe(119);
+       |                    ^
+    236|   });
+    237|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  lib/word-board.test.js > page/scroll line builders > packs page-mode lines by each line's actual wrapped height
+AssertionError: expected [ { id: 'sketch-0-0', …(8) }, …(2) ] to have a length of 2 but got 3
+
+- Expected
++ Received
+
+- 2
++ 3
+
+ ❯ lib/word-board.test.js:386:28
+    384|     );
+    385|
+    386|     expect(variable.lines).toHaveLength(2);
+       |                            ^
+    387|     expect(variable.pageCount).toBe(3);
+    388|     expect(variable.lines.map((line) => line.original)).toEqual(["a", …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  lib/word-board.test.js > page/scroll line builders > returns a source-line page map for follow paging
+AssertionError: expected 4 to be 7 // Object.is equality
+
+- Expected
++ Received
+
+- 7
++ 4
+
+ ❯ lib/word-board.test.js:399:30
+    397|     });
+    398|
+    399|     expect(result.pageCount).toBe(7);
+       |                              ^
+    400|     expect(result.sourceLinePageMap.get("l0")).toBe(0);
+    401|     expect(result.sourceLinePageMap.get("l2")).toBe(2);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed | 68 passed (69)
+      Tests  3 failed | 426 passed (429)
+   Start at  16:33:57
+   Duration  15.45s (transform 3.02s, setup 0ms, import 8.26s, tests 89.85s, environment 4ms)
+

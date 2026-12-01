@@ -1,3 +1,4 @@
+import { isAccountsEnabled } from "../lib/accounts/config";
 import { EditorShell } from "@/components/editor-shell";
 import { isCreditsEnabled } from "@/lib/credits/flags";
 import { createDefaultProject } from "@/lib/project";
@@ -93,6 +94,7 @@ export default async function Home({ searchParams }) {
 
   return (
     <EditorShell
+      accountsEnabled={isAccountsEnabled()}
       creditsEnabled={isCreditsEnabled()}
       openGenerationId={openGenerationId}
       project={createDefaultProject()}

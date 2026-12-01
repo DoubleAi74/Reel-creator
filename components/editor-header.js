@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import { CreditHeaderButtons } from "@/components/credit-header-buttons";
 
 export function EditorHeader({
@@ -15,7 +17,9 @@ export function EditorHeader({
     <header className="top-frame flex items-center justify-between gap-3 lg:static lg:rounded-2xl lg:border lg:border-[var(--border)] lg:bg-[var(--shell)] lg:px-4 lg:py-2.5 lg:shadow-[var(--shadow-soft)]">
       <div className="top-inner w-full">
       <div className="brand-lockup flex min-w-0 items-center gap-3">
-        <img
+        <Image
+          width={192}
+          height={192}
           src="/android-chrome-192x192.png"
           alt="Cross Lang"
           className="brand-mark flex-none object-cover"

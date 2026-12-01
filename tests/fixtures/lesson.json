@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "meta": { "title": "Fixture lesson", "artist": "" },
+  "audio": { "name": "mandarin.mp3", "duration": 10.637914, "startOffset": 0, "endOffset": null },
+  "lines": [
+    { "id": "weather", "original": "今天的天气很好", "translation": "The weather is very nice today", "start": 0, "words": [
+      { "text": "今天", "gloss": "today", "roman": "jīn tiān", "start": 0, "end": 0.5 },
+      { "text": "的", "gloss": "linking particle", "roman": "de", "start": 0.5, "end": 0.7 },
+      { "text": "天气", "gloss": "weather", "roman": "tiān qì", "start": 0.7, "end": 1.2 },
+      { "text": "很好", "gloss": "very good", "roman": "hěn hǎo", "start": 1.2, "end": 2 }
+    ] },
+    { "id": "park", "original": "我想和朋友一起去公园", "translation": "I want to go to the park with friends", "start": 2.1 }
+  ]
+}

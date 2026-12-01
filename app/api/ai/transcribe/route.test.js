@@ -620,4 +620,21 @@ describe("POST /api/ai/transcribe", () => {
     await expect(response.json()).resolves.toEqual({ jobId: "job-route" });
     expect(store.createTranscribeJob).toHaveBeenCalledTimes(1);
   });
+  it.each([null, "other-session"])("never adopts an asset's owner for caller %s", async (caller) => {
+    cookieSessionId = caller;
+    const files = await import("@/lib/files");
+    const store = await import("@/lib/ai/transcribe-store");
+    files.readAssetMetadata.mockRejectedValue(new Error("missing"));
+    files.findSessionIdForAsset.mockResolvedValue("victim-session");
+    const { POST } = await import("./route");
+    const response = await POST(new Request("http://localhost/api/ai/transcribe", {
+      method: "POST", body: JSON.stringify({ audioAssetId: "victim-asset", phase: "generate" }),
+    }));
+    expect(response.status).toBe(404);
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(files.findSessionIdForAsset).not.toHaveBeenCalled();
+    expect(store.createTranscribeJob).not.toHaveBeenCalled();
+    expect(store.enqueueTranscribeJob).not.toHaveBeenCalled();
+  });
+
 });

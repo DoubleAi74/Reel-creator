@@ -1,0 +1,10 @@
+{
+  "scope": "Only the two audio assets created for this review were used.",
+  "unauthenticatedAssetReadBefore": 404,
+  "renderPostWithoutSession": 200,
+  "sessionCookieIssued": true,
+  "issuedCookieMatchesOwningSession": true,
+  "otherAssetReadAfter": 200,
+  "renderJobStatus": "error",
+  "renderError": "Project JSON must include at least one lyric line."
+}

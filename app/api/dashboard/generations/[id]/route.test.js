@@ -58,6 +58,7 @@ async function createGeneration(overrides = {}) {
     r2Status: "created",
     saved: true,
     public: true,
+    visibility: overrides.public === false ? "private" : "public",
     userTitled: true,
     snapshot: {
       project: {
@@ -143,6 +144,7 @@ describe("GET /api/dashboard/generations/[id]", () => {
         segmentStartSec: null,
         snapshot: generation.snapshot,
         sourceType: "unknown",
+        visibility: "public",
         title: "Saved reel",
         youtubeUrl: null,
       },
@@ -286,7 +288,7 @@ describe("GET /api/dashboard/generations/[id]", () => {
     });
   });
 
-  it("updates title, publishes the generation, and syncs snapshot meta title", async () => {
+  it("updates title without publishing and syncs snapshot meta title", async () => {
     const generation = await createGeneration({
       ownerScope: {
         sessionId: "session-editor",
@@ -318,9 +320,10 @@ describe("GET /api/dashboard/generations/[id]", () => {
       title: "Shared song",
     });
     expect(storedGeneration).toMatchObject({
-      public: true,
+      visibility: "private",
+      public: false,
       title: "Shared song",
-      userTitled: true,
+      userTitled: false,
     });
     expect(storedGeneration.snapshot.project.meta.title).toBe("Shared song");
   });
@@ -366,10 +369,12 @@ describe("GET /api/dashboard/generations/[id]", () => {
     expect(deleteGenerationAudioObject).not.toHaveBeenCalled();
   });
 
-  it("soft deletes visible generations and requests audio cleanup", async () => {
-    const generation = await createGeneration();
+  it("soft deletes owned generations and requests audio cleanup", async () => {
+    const generation = await createGeneration({ ownerScope: { type: "session", sessionId: "delete-owner" } });
 
-    const response = await DELETE(unlockedRequest(), {
+    const response = await DELETE(unlockedRequest("http://localhost", { headers: {
+      cookie: `reel-creator-session=delete-owner; rc_gen_unlock=${createGenerationUnlockCookieValue()}`,
+    } }), {
       params: { id: generation._id.toString() },
     });
     const payload = await response.json();
@@ -392,4 +397,15 @@ describe("GET /api/dashboard/generations/[id]", () => {
       }),
     });
   });
+  it.each(["other-session", ""])("allows public reads but denies public edits/deletes for %s", async (sessionId) => {
+    const generation = await createGeneration({ ownerScope: { type: "session", sessionId: "owner-session" } });
+    const headers = { cookie: `reel-creator-session=${sessionId}; rc_gen_unlock=${createGenerationUnlockCookieValue()}` };
+    const context = { params: { id: generation._id.toString() } };
+    expect((await GET(new Request("http://localhost", { headers }), context)).status).toBe(200);
+    expect((await PATCH(new Request("http://localhost", { headers, method: "PATCH", body: JSON.stringify({ title: "Stolen" }) }), context)).status).toBe(404);
+    expect((await DELETE(new Request("http://localhost", { headers, method: "DELETE" }), context)).status).toBe(404);
+    expect(deleteGenerationAudioObject).not.toHaveBeenCalled();
+    expect(await Generation.findById(generation._id).lean()).toMatchObject({ title: "Saved reel", saved: true });
+  });
+
 });

@@ -1,3 +1,5 @@
+import { isAccountsEnabled } from "../../../../lib/accounts/config";
+import { withMutationGuard } from "../../../../lib/security/mutation-guard.js";
 import { NextResponse } from "next/server";
 
 import { isCreditsEnabled } from "../../../../lib/credits/flags.js";
@@ -60,8 +62,8 @@ function messageForR2Failure(errorCode) {
   return "Generation metadata was created, but the MP3 could not be uploaded. Uncheck Save MP3 to save without audio, or try again while the track is available.";
 }
 
-export async function POST(request) {
-  if (!isCreditsEnabled()) {
+async function handlePOST(request) {
+  if (!isCreditsEnabled() && !isAccountsEnabled()) {
     return NextResponse.json(
       {
         enabled: false,
@@ -125,7 +127,7 @@ export async function POST(request) {
   }
 
   if (includeMp3) {
-    if (!isValidGenerationAudioSavePassword(payload?.audioPassword)) {
+    if (!isAccountsEnabled() && !isValidGenerationAudioSavePassword(payload?.audioPassword)) {
       return NextResponse.json(
         {
           error: "audio_password_invalid",
@@ -229,6 +231,9 @@ export async function POST(request) {
       { status: alreadyExisted ? 200 : 201 },
     );
   } catch (error) {
+    if (error?.code === "GENERATION_NOT_FOUND") {
+      return NextResponse.json({ error: "Generation not found." }, { status: 404 });
+    }
     const message =
       error instanceof Error && error.message
         ? error.message
@@ -276,3 +281,5 @@ export async function POST(request) {
     );
   }
 }
+
+export const POST = withMutationGuard(handlePOST, { resource: "generation-save", limit: 60, maxBytes: 1024 * 1024 });

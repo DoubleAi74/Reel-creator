@@ -1,0 +1,32 @@
+
+> reel-creator@0.1.0 lint
+> eslint
+
+
+/Users/adamaldridge/Desktop/CL MAIN/Reel Creator/components/editor-header.js
+  18:9  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+/Users/adamaldridge/Desktop/CL MAIN/Reel Creator/components/editor-shell.js
+  3776:15  error  `applyAutoTimingResult` is a function created with React Hook "useEffectEvent", and can only be called from Effects and Effect Events in the same component  react-hooks/rules-of-hooks
+  3778:15  error  `applyEnrichResult` is a function created with React Hook "useEffectEvent", and can only be called from Effects and Effect Events in the same component      react-hooks/rules-of-hooks
+  3780:15  error  `applyAutoLyricsResult` is a function created with React Hook "useEffectEvent", and can only be called from Effects and Effect Events in the same component  react-hooks/rules-of-hooks
+
+/Users/adamaldridge/Desktop/CL MAIN/Reel Creator/components/preview-stage.js
+  57:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+  55 |       hideTimerRef.current = null;
+  56 |     }
+> 57 |     setControlsVisible(false);
+     |     ^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  58 |     return () => {
+  59 |       if (hideTimerRef.current) {
+  60 |         clearTimeout(hideTimerRef.current);  react-hooks/set-state-in-effect
+
+✖ 5 problems (4 errors, 1 warning)
+

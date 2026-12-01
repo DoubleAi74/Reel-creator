@@ -1,3 +1,5 @@
+import { requestSessionId, withAccountAccess } from "../../../../lib/accounts/request-context.js";
+import { readAssetReadToken } from "@/lib/security/asset-read-token";
 import { readFile } from "node:fs/promises";
 import { Readable } from "node:stream";
 
@@ -50,18 +52,21 @@ function bodyToWebStream(body) {
   return null;
 }
 
-export async function GET(request, context) {
+async function handleGET(request, context) {
   const { assetId } = await context.params;
   const cookieStore = await cookies();
-  const sessionIdFromQuery = request.nextUrl.searchParams.get("sessionId");
-  const sessionId = sessionIdFromQuery ?? cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const query = new URL(request.url).searchParams;
+  const token = query.get("token");
+  const sessionId = query.has("sessionId") ? null : token
+    ? readAssetReadToken(token, assetId)
+    : requestSessionId(cookieStore);
 
   if (!sessionId) {
     return NextResponse.json({ error: "Asset not found." }, { status: 404 });
   }
 
   try {
-    if (!sessionIdFromQuery) {
+    if (!token) {
       const sweptSessionIds = await touchSessionAndSweep(sessionId);
 
       removeRenderJobsForSessions(sweptSessionIds);
@@ -115,3 +120,5 @@ export async function GET(request, context) {
     return NextResponse.json({ error: "Asset not found." }, { status: 404 });
   }
 }
+
+export const GET = withAccountAccess(handleGET);

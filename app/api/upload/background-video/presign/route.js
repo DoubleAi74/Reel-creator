@@ -1,3 +1,5 @@
+import { requestSessionId } from "../../../../../lib/accounts/request-context.js";
+import { withMutationGuard, SESSION_COOKIE_OPTIONS } from "../../../../../lib/security/mutation-guard.js";
 import { randomUUID } from "node:crypto";
 
 import { cookies } from "next/headers";
@@ -48,7 +50,7 @@ function normalizeContentType(value, fileName) {
   return "video/mp4";
 }
 
-export async function POST(request) {
+async function handlePOST(request) {
   if (!isR2SessionAssetsEnabled()) {
     return NextResponse.json(
       {
@@ -102,7 +104,7 @@ export async function POST(request) {
   }
 
   const cookieStore = await cookies();
-  const existingSessionId = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const existingSessionId = requestSessionId(cookieStore);
   const sessionId = existingSessionId || randomUUID();
 
   const rate = checkRateLimit({
@@ -151,7 +153,7 @@ export async function POST(request) {
 
     if (!existingSessionId) {
       response.cookies.set(SESSION_COOKIE_NAME, sessionId, {
-        httpOnly: true,
+        ...SESSION_COOKIE_OPTIONS,
         maxAge: 60 * 60 * 24,
         path: "/",
         sameSite: "lax",
@@ -175,3 +177,5 @@ export async function POST(request) {
     );
   }
 }
+
+export const POST = withMutationGuard(handlePOST, { resource: "video-presign", limit: 30, maxBytes: 16 * 1024 });

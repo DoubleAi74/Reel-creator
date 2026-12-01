@@ -1,8 +1,11 @@
+import { isAccountsEnabled } from "../../../../lib/accounts/config";
+import { currentPrincipal } from "../../../../lib/accounts/request-context";
+import { requestSessionId } from "../../../../lib/accounts/request-context.js";
+import { withMutationGuard, SESSION_COOKIE_OPTIONS } from "../../../../lib/security/mutation-guard.js";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 import {
-  findSessionIdForAsset,
   readAssetMetadata,
   SESSION_COOKIE_NAME,
   storeUploadedAsset,
@@ -35,7 +38,6 @@ export const runtime = "nodejs";
 // Sync generate on Vercel awaits OpenAI in-request; Pro can honor higher caps.
 export const maxDuration = 300;
 
-const SESSION_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24;
 
 function getPublicErrorMessage(error) {
   if (error instanceof Error && error.message) {
@@ -79,33 +81,9 @@ function normalizePipelineRunId(value) {
     : crypto.randomUUID();
 }
 
-async function resolveSessionIdForAudioAsset(sessionIdFromCookie, audioAssetId) {
-  if (sessionIdFromCookie) {
-    try {
-      await readAssetMetadata(sessionIdFromCookie, audioAssetId);
-
-      return {
-        recovered: false,
-        sessionId: sessionIdFromCookie,
-      };
-    } catch {}
-  }
-
-  // Narrowly scoped recovery: only used to re-associate a known assetId with its
-  // owning session when the cookie was lost. Not a general cross-session lookup.
-  const recoveredSessionId = await findSessionIdForAsset(audioAssetId);
-
-  return {
-    recovered: Boolean(recoveredSessionId),
-    sessionId: recoveredSessionId,
-  };
-}
-
 function appendSessionCookie(response, sessionId) {
-  response.headers.append(
-    "Set-Cookie",
-    `${SESSION_COOKIE_NAME}=${sessionId}; Path=/; Max-Age=${SESSION_COOKIE_MAX_AGE_SECONDS}; HttpOnly; SameSite=Lax`,
-  );
+  if (isAccountsEnabled()) return;
+  response.cookies.set(SESSION_COOKIE_NAME, sessionId, SESSION_COOKIE_OPTIONS);
 }
 
 function getRequestIp(request) {
@@ -150,9 +128,11 @@ async function getCreditGateResponse({ cookieStore, phase, request, sessionId })
     return null;
   }
 
+  if (isAccountsEnabled()) return NextResponse.json({ error: "account_billing_pending", message: "Account billing is not ready. Shared credits cannot be used by account users." }, { status: 503 });
+
   const unlockCookie = cookieStore.get(GENERATION_UNLOCK_COOKIE)?.value;
 
-  if (!isGenerationUnlockCookieValid(unlockCookie)) {
+  if (!currentPrincipal() && !isGenerationUnlockCookieValid(unlockCookie)) {
     return NextResponse.json({ error: "locked" }, { status: 403 });
   }
 
@@ -230,7 +210,7 @@ async function readTranscribeRequest(request) {
   }
 }
 
-export async function POST(request) {
+async function handlePOST(request) {
   let payload;
   let reattachFile;
 
@@ -307,7 +287,7 @@ export async function POST(request) {
   }
 
   const cookieStore = await cookies();
-  const sessionIdFromCookie = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const sessionIdFromCookie = requestSessionId(cookieStore);
   let sessionId = null;
   let recovered = false;
   let reattached = false;
@@ -338,12 +318,14 @@ export async function POST(request) {
       );
     }
   } else {
-    const resolved = await resolveSessionIdForAudioAsset(
-      sessionIdFromCookie,
-      audioAssetId,
-    );
-    recovered = resolved.recovered;
-    sessionId = resolved.sessionId;
+    if (sessionIdFromCookie) {
+      try {
+        const metadata = await readAssetMetadata(sessionIdFromCookie, audioAssetId);
+        if (metadata.kind === "audio") sessionId = sessionIdFromCookie;
+      } catch {
+        // Asset existence never grants the owning session's authority.
+      }
+    }
   }
 
   if (!sessionId || !audioAssetId) {
@@ -460,3 +442,5 @@ export async function POST(request) {
     ...(reattached ? { audioAssetId } : {}),
   });
 }
+
+export const POST = withMutationGuard(handlePOST, { resource: "transcribe", limit: 60, maxBytes: (request) => request.headers.get("content-type")?.includes("multipart/form-data") ? 26 * 1024 * 1024 : 1024 * 1024 });

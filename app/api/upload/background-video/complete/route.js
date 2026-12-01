@@ -1,3 +1,5 @@
+import { requestSessionId } from "../../../../../lib/accounts/request-context.js";
+import { withMutationGuard } from "../../../../../lib/security/mutation-guard.js";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
@@ -28,7 +30,7 @@ function sanitizeDurationSec(value) {
   return Math.min(MAX_DURATION_SEC, number);
 }
 
-export async function POST(request) {
+async function handlePOST(request) {
   if (!isR2SessionAssetsEnabled()) {
     return NextResponse.json(
       {
@@ -55,7 +57,7 @@ export async function POST(request) {
   }
 
   const cookieStore = await cookies();
-  const sessionId = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const sessionId = requestSessionId(cookieStore);
 
   if (!sessionId) {
     return NextResponse.json(
@@ -147,3 +149,5 @@ export async function POST(request) {
     );
   }
 }
+
+export const POST = withMutationGuard(handlePOST, { resource: "video-complete", limit: 30, maxBytes: 16 * 1024 });

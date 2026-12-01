@@ -55,6 +55,7 @@ async function createGeneration(overrides = {}) {
     r2Status: "created",
     saved: true,
     public: true,
+    visibility: overrides.public === false ? "private" : "public",
     userTitled: true,
     snapshot: {
       project: {
@@ -111,7 +112,7 @@ describe("GET /api/media/generations/[id]", () => {
     }
   });
 
-  it("redirects to the public R2 URL when configured", async () => {
+  it("proxies without exposing a permanent public R2 URL even when configured", async () => {
     const generation = await createGeneration({
       r2ObjectKey: "generations/generation-1/audio.mp3",
     });
@@ -119,15 +120,16 @@ describe("GET /api/media/generations/[id]", () => {
       R2_PUBLIC_BASE_URL: "https://cdn.example.test/audio",
     });
 
+    getR2Object.mockResolvedValue({ body: Buffer.from("ID3public"), contentType: "audio/mpeg", contentLength: 9 });
     const response = await GET(new Request("http://localhost"), {
       params: { id: generation._id.toString() },
     });
 
-    expect(response.status).toBe(307);
-    expect(response.headers.get("location")).toBe(
-      "https://cdn.example.test/audio/generations/generation-1/audio.mp3",
-    );
-    expect(getR2Object).not.toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("vary")).toBe("Cookie");
+    expect(getR2Object).toHaveBeenCalledWith({ key: generation.r2ObjectKey });
   });
 
   it("proxies playable audio when proxy mode is requested with a public R2 URL", async () => {

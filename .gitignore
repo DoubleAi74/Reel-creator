@@ -32,6 +32,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+*.ownership-map.json
+b04-legacy-*.json
 
 # vercel
 .vercel
@@ -39,3 +41,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Isolated verification output
+/.next-ci/
+/.next-live-*/
+/playwright-report/
+/test-results/

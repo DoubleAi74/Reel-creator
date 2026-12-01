@@ -1,21 +1,24 @@
+import { requestSessionId } from "../../../lib/accounts/request-context.js";
+import { withMutationGuard, SESSION_COOKIE_OPTIONS } from "../../../lib/security/mutation-guard.js";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 import {
   SESSION_COOKIE_NAME,
+  MAX_AUDIO_BYTES, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES,
   storeUploadedAsset,
   sweepExpiredSessions,
 } from "@/lib/files";
 import { removeRenderJobsForSessions } from "@/lib/render/store";
 
-export async function POST(request) {
+async function handlePOST(request) {
   try {
     const cookieStore = await cookies();
     const formData = await request.formData();
     const file = formData.get("file");
     const kind = formData.get("kind");
     const sessionId =
-      cookieStore.get(SESSION_COOKIE_NAME)?.value ?? crypto.randomUUID();
+      requestSessionId(cookieStore) ?? crypto.randomUUID();
     const asset = await storeUploadedAsset({
       file,
       kind: typeof kind === "string" ? kind : "audio",
@@ -29,7 +32,6 @@ export async function POST(request) {
 
     console.info("[upload] ok", {
       kind: asset.kind,
-      name: asset.name,
       sizeBytes: asset.sizeBytes,
       mimeType: file?.type || null,
     });
@@ -42,9 +44,9 @@ export async function POST(request) {
       sizeBytes: asset.sizeBytes,
     });
 
-    if (!cookieStore.get(SESSION_COOKIE_NAME)?.value) {
+    if (!requestSessionId(cookieStore)) {
       response.cookies.set(SESSION_COOKIE_NAME, sessionId, {
-        httpOnly: true,
+        ...SESSION_COOKIE_OPTIONS,
         maxAge: 60 * 60 * 24,
         path: "/",
         sameSite: "lax",
@@ -64,3 +66,5 @@ export async function POST(request) {
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }
+
+export const POST = withMutationGuard(handlePOST, { resource: "upload", limit: 30, maxBytes: Math.max(MAX_AUDIO_BYTES, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES) + 1024 * 1024 });

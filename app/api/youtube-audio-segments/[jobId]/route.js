@@ -1,3 +1,4 @@
+import { requestSessionId, withAccountAccess } from "../../../../lib/accounts/request-context.js";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
@@ -15,11 +16,14 @@ import {
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-export async function GET(_request, { params }) {
+async function handleGET(_request, { params }) {
   const { jobId } = await params;
   const job = getJob(jobId);
 
-  if (!job) {
+  const cookieStore = await cookies();
+  const sessionId = requestSessionId(cookieStore);
+
+  if (!job || !sessionId || !job.sessionIds.has(sessionId)) {
     return NextResponse.json(
       {
         status: "failed",
@@ -32,13 +36,6 @@ export async function GET(_request, { params }) {
   }
 
   if (job.status !== "complete") {
-    return NextResponse.json(publicJob(job));
-  }
-
-  const cookieStore = await cookies();
-  const sessionId = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-
-  if (!sessionId) {
     return NextResponse.json(publicJob(job));
   }
 
@@ -76,3 +73,5 @@ export async function GET(_request, { params }) {
     );
   }
 }
+
+export const GET = withAccountAccess(handleGET);

@@ -35,7 +35,12 @@ export function PreviewStage({
   // interrupted by chrome. Tapping the stage reveals it, and it auto-hides again
   // after a short idle. See CLIENT_BROWSER_EXPORT / preview UX notes.
   const CONTROLS_IDLE_MS = 2500;
-  const [controlsVisible, setControlsVisible] = useState(false);
+  const [controls, setControls] = useState({ fullscreen: isPreviewFullscreen, visible: false });
+  // Reset during the prop transition, before the fullscreen frame is painted.
+  if (controls.fullscreen !== isPreviewFullscreen) {
+    setControls({ fullscreen: isPreviewFullscreen, visible: false });
+  }
+  const controlsVisible = controls.fullscreen === isPreviewFullscreen && controls.visible;
   const hideTimerRef = useRef(null);
 
   const armIdleHide = useCallback(() => {
@@ -43,7 +48,7 @@ export function PreviewStage({
       clearTimeout(hideTimerRef.current);
     }
     hideTimerRef.current = setTimeout(() => {
-      setControlsVisible(false);
+      setControls((current) => ({ ...current, visible: false }));
     }, CONTROLS_IDLE_MS);
   }, []);
 
@@ -54,7 +59,6 @@ export function PreviewStage({
       clearTimeout(hideTimerRef.current);
       hideTimerRef.current = null;
     }
-    setControlsVisible(false);
     return () => {
       if (hideTimerRef.current) {
         clearTimeout(hideTimerRef.current);
@@ -64,9 +68,9 @@ export function PreviewStage({
   }, [isPreviewFullscreen]);
 
   const revealControls = useCallback(() => {
-    setControlsVisible(true);
+    setControls({ fullscreen: isPreviewFullscreen, visible: true });
     armIdleHide();
-  }, [armIdleHide]);
+  }, [armIdleHide, isPreviewFullscreen]);
 
   const previewColumn = (
     <section

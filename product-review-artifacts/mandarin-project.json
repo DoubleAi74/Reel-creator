@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "meta": {
+    "title": "Cross Lang Mandarin review",
+    "artist": "Original test narration"
+  },
+  "audio": {
+    "name": "mandarin.mp3",
+    "duration": 10.637914,
+    "startOffset": 0,
+    "endOffset": 10.637914
+  },
+  "lines": [
+    {
+      "confidence": "high",
+      "end": 1.8600000143051147,
+      "id": "5b7415b8-34ae-45b1-bef7-21e32dd94a6b",
+      "matchRatio": 1,
+      "original": "今天天气很好",
+      "quality": {
+        "flags": [],
+        "metrics": {
+          "durationSec": 1.8600000143051147,
+          "gapAfterSec": 1.8600000143051147,
+          "gapBeforeSec": 0,
+          "matchedWordCount": 6,
+          "matchRatio": 1,
+          "tokenCount": 6
+        },
+        "riskLevel": "ok",
+        "textEvidenceConfidence": "high",
+        "timingConfidence": "high"
+      },
+      "romanization": "Jīntiān tiānqì hěn hǎo",
+      "start": 0,
+      "timingSource": "word-match",
+      "translation": "The weather is great today",
+      "words": [
+        {
+          "end": 1.8600000143051147,
+          "gloss": "nice weather",
+          "roman": "Jīntiān tiānqì hěn hǎo",
+          "start": 0,
+          "text": "今天天气很好"
+        }
+      ]
+    },
+    {
+      "confidence": "high",
+      "end": 4.860000133514404,
+      "id": "91118f53-c0bb-4a7a-ae17-ff9670076a79",
+      "matchRatio": 1,
+      "original": "我想和朋友一起去公园",
+      "quality": {
+        "flags": [],
+        "metrics": {
+          "durationSec": 3.0000001192092896,
+          "gapAfterSec": 3.0000001192092896,
+          "gapBeforeSec": 1.8600000143051147,
+          "matchedWordCount": 10,
+          "matchRatio": 1,
+          "tokenCount": 10
+        },
+        "riskLevel": "ok",
+        "textEvidenceConfidence": "high",
+        "timingConfidence": "high"
+      },
+      "romanization": "Wǒ xiǎng hé péngyǒu yìqǐ qù gōngyuán",
+      "start": 1.8600000143051147,
+      "timingSource": "word-match",
+      "translation": "I want to go to the park with friends",
+      "words": [
+        {
+          "end": 4.860000133514404,
+          "gloss": "I want to go to the park with friends",
+          "roman": "Wǒ xiǎng hé péngyǒu yìqǐ qù gōngyuán",
+          "start": 1.8600000143051147,
+          "text": "我想和朋友一起去公园"
+        }
+      ]
+    },
+    {
+      "confidence": "high",
+      "end": 6.239999771118164,
+      "id": "28ee7255-94cd-44ee-a16b-cc5261d4b913",
+      "matchRatio": 1,
+      "original": "我们一边散步",
+      "quality": {
+        "flags": [],
+        "metrics": {
+          "durationSec": 1.3799996376037598,
+          "gapAfterSec": 1.3799996376037598,
+          "gapBeforeSec": 3.0000001192092896,
+          "matchedWordCount": 6,
+          "matchRatio": 1,
+          "tokenCount": 6
+        },
+        "riskLevel": "ok",
+        "textEvidenceConfidence": "high",
+        "timingConfidence": "high"
+      },
+      "romanization": "Wǒmen yìbiān sànbù",
+      "start": 4.860000133514404,
+      "timingSource": "word-match",
+      "translation": "We take a walk while",
+      "words": [
+        {
+          "end": 6.239999771118164,
+          "gloss": "we walk while",
+          "roman": "Wǒmen yìbiān sànbù",
+          "start": 4.860000133514404,
+          "text": "我们一边散步"
+        }
+      ]
+    },
+    {
+      "confidence": "high",
+      "end": 7.940000057220459,
+      "id": "65bb3c9c-97e7-4044-ae04-eebd5a8e0809",
+      "matchRatio": 1,
+      "original": "一边听音乐",
+      "quality": {
+        "flags": [],
+        "metrics": {
+          "durationSec": 1.700000286102295,
+          "gapAfterSec": 1.9800004959106445,
+          "gapBeforeSec": 1.3799996376037598,
+          "matchedWordCount": 5,
+          "matchRatio": 1,
+          "tokenCount": 5
+        },
+        "riskLevel": "ok",
+        "textEvidenceConfidence": "high",
+        "timingConfidence": "high"
+      },
+      "romanization": "Yìbiān tīng yīnyuè",
+      "start": 6.239999771118164,
+      "timingSource": "word-match",
+      "translation": "listening to music.",
+      "words": [
+        {
+          "end": 7.940000057220459,
+          "gloss": "while listening music",
+          "roman": "Yìbiān tīng yīnyuè",
+          "start": 6.239999771118164,
+          "text": "一边听音乐"
+        }
+      ]
+    },
+    {
+      "confidence": "high",
+      "end": 10.5,
+      "id": "b3453429-2c5b-4664-9227-c1241536219c",
+      "matchRatio": 1,
+      "original": "学语言让我认识新的朋友。",
+      "quality": {
+        "flags": [],
+        "metrics": {
+          "durationSec": 2.2799997329711914,
+          "gapAfterSec": 0,
+          "gapBeforeSec": 1.9800004959106445,
+          "matchedWordCount": 11,
+          "matchRatio": 1,
+          "tokenCount": 11
+        },
+        "riskLevel": "ok",
+        "textEvidenceConfidence": "high",
+        "timingConfidence": "high"
+      },
+      "romanization": "Xué yǔyán ràng wǒ rènshi xīn de péngyǒu.",
+      "start": 8.220000267028809,
+      "timingSource": "word-match",
+      "translation": "Learning languages lets me meet new friends.",
+      "words": [
+        {
+          "end": 10.5,
+          "gloss": "learning languages lets me meet new friends",
+          "roman": "Xué yǔyán ràng wǒ rènshi xīn de péngyǒu",
+          "start": 8.220000267028809,
+          "text": "学语言让我认识新的朋友"
+        }
+      ]
+    }
+  ],
+  "timing": {
+    "lyricLeadInMs": 80
+  },
+  "style": {
+    "preset": "clean",
+    "font": "noto-world",
+    "originalSize": 64,
+    "romanizationSize": 40,
+    "translationSize": 44,
+    "color": "#FFFFFF",
+    "romanizationColor": "#C9D4E0",
+    "translationColor": "#D0D0D0",
+    "verticalPosition": 0.78,
+    "shadow": {
+      "enabled": true,
+      "blur": 8,
+      "color": "#000000",
+      "opacity": 0.6
+    },
+    "outline": {
+      "enabled": false,
+      "width": 2,
+      "color": "#000000"
+    },
+    "animation": {
+      "type": "fade-slide",
+      "durationMs": 350,
+      "slidePx": 40
+    }
+  },
+  "background": {
+    "type": "gradient",
+    "color": "#101018",
+    "gradient": {
+      "from": "#1a1a2e",
+      "to": "#0f0c29",
+      "angle": 160
+    },
+    "assetName": null,
+    "scrim": {
+      "enabled": true,
+      "color": "#000000",
+      "opacity": 0.4
+    }
+  }
+}

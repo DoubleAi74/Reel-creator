@@ -136,7 +136,7 @@ export function AudioTab({ audio, credit = {}, lyricsSource, project }) {
   const generationSaveBaseDisabled =
     generationSaveStatus !== "ready" && generationSaveStatus !== "error";
   const generationSaveNeedsMp3Password =
-    !generationSaveBaseDisabled && saveIncludeMp3 && !saveAudioPassword.trim();
+    !credit.accountsEnabled && !generationSaveBaseDisabled && saveIncludeMp3 && !saveAudioPassword.trim();
   const generationSaveDisabled =
     generationSaveBaseDisabled || generationSaveNeedsMp3Password;
   const generationSaveLabel =
@@ -410,7 +410,7 @@ export function AudioTab({ audio, credit = {}, lyricsSource, project }) {
           })}
         </div>
 
-        {credit?.enabled ? (
+        {credit?.enabled || credit?.accountsEnabled ? (
           <div className="credit-generation-controls mt-4 rounded-[1.25rem] border border-[var(--border)] bg-[var(--surface)] p-3 shadow-sm">
             <div className="flex items-center justify-between gap-3">
               <button
@@ -457,7 +457,7 @@ export function AudioTab({ audio, credit = {}, lyricsSource, project }) {
               <span>Save MP3</span>
             </label>
 
-            {saveIncludeMp3 ? (
+            {saveIncludeMp3 && !credit.accountsEnabled ? (
               <input
                 aria-label="MP3 save password"
                 autoComplete="off"
