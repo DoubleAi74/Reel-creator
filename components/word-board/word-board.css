@@ -643,6 +643,7 @@
   font-family: inherit;
   font-size: calc(15px * var(--tile-layout-scale));
 }
+
 .version-sketch .pager-button {
   background: #fffaf1;
   color: #1f1d1a;
@@ -1746,4 +1747,16 @@
 /* Match the mobile showcase romanization colour. */
 .wb .version-sketch .selection-roman {
   color: #6771ff;
+}
+
+/* Tile dimensions never change when a row reveals its English labels. Width is
+   reserved from both source and gloss text in measureTileWidth(); wrapping is a
+   final safeguard for an unusually long gloss that reaches the fixed width cap. */
+.version-sketch .word-button .word-english {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: calc(2px * var(--tile-layout-scale));
+  line-height: 0.92;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
