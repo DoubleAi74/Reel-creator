@@ -41,6 +41,40 @@ test("renders Google sign-in and keeps signup on the same managed flow", async (
   await expect(page.getByText("Cross Lang does not store your password.", { exact: false })).toBeVisible();
 });
 
+test("demo top-ups are idempotent and isolated to the signed-in account", async ({ browser, baseURL, request }) => {
+  const owner = await browser.newContext({ baseURL });
+  const other = await browser.newContext({ baseURL });
+  try {
+    await addIdentity(owner, AUTH_TEST_USERS.publisher, baseURL);
+    await addIdentity(other, AUTH_TEST_USERS.reader, baseURL);
+
+    expect((await request.get("/api/credits/balance")).status()).toBe(401);
+    await expect((await owner.request.get("/api/credits/balance")).json()).resolves.toMatchObject({
+      balanceMinor: 0,
+      dummyPayments: true,
+      enabled: true,
+    });
+
+    const requestId = "11111111-1111-4111-8111-111111111111";
+    const first = await owner.request.post("/api/credits/dummy-topup", { data: { requestId } });
+    const replay = await owner.request.post("/api/credits/dummy-topup", { data: { requestId } });
+    expect(first.status()).toBe(200);
+    await expect(first.json()).resolves.toMatchObject({ applied: true, balanceMinor: 500, dummy: true });
+    await expect(replay.json()).resolves.toMatchObject({ applied: false, balanceMinor: 500, dummy: true });
+    await expect((await other.request.get("/api/credits/balance")).json()).resolves.toMatchObject({ balanceMinor: 0 });
+
+    const page = await owner.newPage();
+    await page.goto("/");
+    await page.getByRole("button", { name: "Credits and add money" }).click();
+    await expect(page.getByRole("dialog", { name: "Credits" })).toContainText("£5.00");
+    await expect(page.getByText("Demo only — no payment is taken.")).toBeVisible();
+    await page.getByRole("button", { name: "Add £5 demo credit" }).click();
+    await expect(page.getByText("Added £5.00 demo credit. No payment was taken.")).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Credits" })).toContainText("£10.00");
+    await expect((await other.request.get("/api/credits/balance")).json()).resolves.toMatchObject({ balanceMinor: 0 });
+  } finally { await owner.close(); await other.close(); }
+});
+
 test("real JWT cookies isolate accounts, recover another device and invalidate copied tokens", async ({ browser, baseURL }) => {
   const alice = await browser.newContext({ baseURL });
   const aliceSecond = await browser.newContext({ baseURL });

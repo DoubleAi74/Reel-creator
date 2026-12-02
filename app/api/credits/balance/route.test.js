@@ -21,6 +21,7 @@ describe("GET /api/credits/balance", () => {
     await expect(response.json()).resolves.toEqual({
       balanceMinor: 500,
       currency: "GBP",
+      dummyPayments: false,
       enabled: true,
     });
   });

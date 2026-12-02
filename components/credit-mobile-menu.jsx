@@ -103,11 +103,13 @@ function ChevronIcon({ expanded }) {
 export function CreditMobileMenu({
   balanceMinor = 0,
   dashboardHref = "/dashboard",
+  dummyPayments = false,
   enabled = false,
   onTopUpAmountChange,
   onTopUpSubmit,
   status = "idle",
   topUpAmount = "",
+  topUpDisabled = false,
   topUpMessage = "",
   topUpStatus = "idle",
 }) {
@@ -211,28 +213,44 @@ export function CreditMobileMenu({
                 </p>
 
                 <form
-                  className="mt-3 flex items-center gap-2"
+                  className={`mt-3 ${dummyPayments || topUpDisabled ? "" : "flex items-center gap-2"}`}
                   onSubmit={(event) => {
                     onTopUpSubmit?.(event);
                   }}
                 >
-                  <span className="text-sm text-[var(--muted)]">£</span>
-                  <input
-                    aria-label="Top-up amount in pounds"
-                    className="min-h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:border-[var(--accent)]"
-                    inputMode="decimal"
-                    onChange={(event) => onTopUpAmountChange?.(event.target.value)}
-                    placeholder="5.00"
-                    value={topUpAmount}
-                  />
+                  {!dummyPayments && !topUpDisabled ? (
+                    <>
+                      <span className="text-sm text-[var(--muted)]">£</span>
+                      <input
+                        aria-label="Top-up amount in pounds"
+                        className="min-h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:border-[var(--accent)]"
+                        inputMode="decimal"
+                        onChange={(event) => onTopUpAmountChange?.(event.target.value)}
+                        placeholder="5.00"
+                        value={topUpAmount}
+                      />
+                    </>
+                  ) : null}
                   <button
                     type="submit"
-                    className="min-h-9 whitespace-nowrap rounded-lg bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--on-accent)] transition hover:opacity-90 disabled:opacity-60"
-                    disabled={submitting}
+                    className={`min-h-9 whitespace-nowrap rounded-lg bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--on-accent)] transition hover:opacity-90 disabled:opacity-60 ${dummyPayments || topUpDisabled ? "w-full" : ""}`}
+                    disabled={submitting || topUpDisabled}
                   >
-                    {submitting ? "…" : "Add money"}
+                    {submitting ? "Adding…" : topUpDisabled ? "Top-ups unavailable" : dummyPayments ? "Add £5 demo credit" : "Add money"}
                   </button>
                 </form>
+
+                {dummyPayments ? (
+                  <p className="mt-2 text-xs text-[var(--muted)]">
+                    Demo only — no payment is taken.
+                  </p>
+                ) : null}
+
+                {topUpDisabled ? (
+                  <p className="mt-2 text-xs text-[var(--muted)]">
+                    Account top-ups are not available yet.
+                  </p>
+                ) : null}
 
                 {topUpMessage ? (
                   <p

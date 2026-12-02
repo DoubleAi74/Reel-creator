@@ -123,12 +123,16 @@ function mapCreditGateError(error) {
   );
 }
 
-async function getCreditGateResponse({ cookieStore, phase, request, sessionId }) {
+async function getCreditGateResponse({
+  cookieStore,
+  ownerUserId,
+  phase,
+  request,
+  sessionId,
+}) {
   if (!isCreditsEnabled()) {
     return null;
   }
-
-  if (isAccountsEnabled()) return NextResponse.json({ error: "account_billing_pending", message: "Account billing is not ready. Shared credits cannot be used by account users." }, { status: 503 });
 
   const unlockCookie = cookieStore.get(GENERATION_UNLOCK_COOKIE)?.value;
 
@@ -149,7 +153,7 @@ async function getCreditGateResponse({ cookieStore, phase, request, sessionId })
   }
 
   try {
-    await assertCanStartGeneration({ phase });
+    await assertCanStartGeneration({ ownerUserId, phase });
   } catch (error) {
     return mapCreditGateError(error);
   }
@@ -369,6 +373,7 @@ async function handlePOST(request) {
 
   const creditGateResponse = await getCreditGateResponse({
     cookieStore,
+    ownerUserId: currentPrincipal()?.userId ?? null,
     phase,
     request,
     sessionId,
@@ -398,6 +403,7 @@ async function handlePOST(request) {
     includeRomanization,
     jobId: job.jobId,
     lines: phase === "generate" ? [] : normalizeLines(payload?.lines),
+    ownerUserId: currentPrincipal()?.userId ?? null,
     phase,
     pipelineRunId,
     save,

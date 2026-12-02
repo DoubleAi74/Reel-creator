@@ -1,14 +1,25 @@
 import { isAccountsEnabled } from "../../../../lib/accounts/config";
+import {
+  currentPrincipal,
+  withAccountAccess,
+} from "../../../../lib/accounts/request-context";
 import { NextResponse } from "next/server";
 
 import { getBalance } from "@/lib/credits/credit-service";
+import { isDummyPaymentsEnabled } from "@/lib/payments/dummy-payments";
+import { withPrivateNoStore } from "@/lib/security/no-store";
 
 export const runtime = "nodejs";
 
-export async function GET() {
-  if (isAccountsEnabled()) return NextResponse.json({ enabled: false, balanceMinor: 0, billingStatus: "account_wallets_pending" });
+async function handleGET() {
   try {
-    return NextResponse.json(await getBalance());
+    const principal = currentPrincipal();
+    const payload = await getBalance({ ownerUserId: principal?.userId ?? null });
+
+    return NextResponse.json({
+      ...payload,
+      dummyPayments: isAccountsEnabled() && isDummyPaymentsEnabled(),
+    });
   } catch (error) {
     return NextResponse.json(
       {
@@ -19,3 +30,7 @@ export async function GET() {
     );
   }
 }
+
+export const GET = withPrivateNoStore(
+  withAccountAccess(handleGET, { required: true }),
+);

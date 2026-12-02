@@ -40,6 +40,7 @@ if (mode === "start-auth") {
   Object.assign(env, {
     AUTH_ENABLED: "true", AUTH_SECRET: AUTH_TEST_SECRET, AUTH_URL: env.APP_ORIGIN,
     AUTH_GOOGLE_ID: "isolated-ci-google-client", AUTH_GOOGLE_SECRET: "isolated-ci-google-secret",
+    CREDITS_ENABLED: "true", DUMMY_PAYMENTS_ENABLED: "true",
     MONGODB_URI: mongo.getUri(), MONGODB_DB_NAME: "auth_browser_smoke",
   });
   const connection = await mongoose.createConnection(env.MONGODB_URI, { dbName: env.MONGODB_DB_NAME }).asPromise();
