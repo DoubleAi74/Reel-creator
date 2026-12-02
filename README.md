@@ -3,6 +3,11 @@
 Next.js lyric video editor with staged AI transcription, timing, rendering, and
 an optional Phase 2 credit dashboard.
 
+Public production preview: [cross-lang.volvox.site](https://cross-lang.volvox.site/).
+The editor and real AI Generate + Time workflow are enabled. Accounts, payments,
+the durable lesson dashboard and R2-backed persistence remain fail-closed until
+their separate production opt-ins and live acceptance checks are complete.
+
 ## Development
 
 ```bash
