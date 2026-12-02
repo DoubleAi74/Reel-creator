@@ -45,6 +45,22 @@ test("imports and edits a lesson, selects words, and recovers uploaded audio aft
   expect(response.status()).toBe(200);
   const asset = await response.json();
   if (isMobile) await page.getByRole("tab", { name: "Words", exact: true }).click();
+  await expect.poll(async () =>
+    page.locator(".word-english").evaluateAll((labels) =>
+      labels.flatMap((label) =>
+        label.scrollWidth > label.clientWidth + 1 ||
+        label.scrollHeight > label.clientHeight + 1
+          ? [{
+              clientHeight: label.clientHeight,
+              clientWidth: label.clientWidth,
+              scrollHeight: label.scrollHeight,
+              scrollWidth: label.scrollWidth,
+              text: label.textContent,
+            }]
+          : [],
+      ),
+    ),
+  ).toEqual([]);
   const word = page.getByRole("button", { name: "今天, today", exact: true });
   await word.click();
   await expect(word).toHaveClass(/is-selected/);
