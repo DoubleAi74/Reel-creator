@@ -173,11 +173,24 @@ cleared at identity changes and logout. Demo edits do not transfer on signup yet
 Preferences are stored but do not override current editor language selections;
 learner onboarding applies them in L01/L02.
 
-Account mode disables the shared balance and checkout. With `CREDITS_ENABLED=true`,
-AI processing is also blocked until B05 introduces individual wallets. With it
-false, signed-in processing is server-funded and still subject to B01 admission
-limits; this is not a per-customer billing/allowance implementation. Payment order
-reads are owner-scoped. Do not enable paid launch using the legacy shared wallet.
+Account mode never uses the legacy shared balance. Each signed-in user has a
+separate transactional wallet and AI usage is attributed and settled against that
+owner when `CREDITS_ENABLED=true`. Payment order reads remain owner-scoped.
+
+For testing before a real checkout provider is selected, set
+`DUMMY_PAYMENTS_ENABLED=true`. Vercel Preview and Production also require
+`PREVIEW_DUMMY_PAYMENTS_ENABLED=true` or
+`PRODUCTION_DUMMY_PAYMENTS_ENABLED=true`, respectively. The credit menu then
+shows a fixed **Add £5 demo credit** button. It credits only the current account,
+is idempotent per button request, and clearly states that no payment was taken.
+It does not call SumUp, Stripe or any other payment provider. This is a demo
+entitlement mechanism, not evidence of money received and not a paid-launch
+checkout. Leave it disabled anywhere unlimited demo credit would be inappropriate.
+
+With `CREDITS_ENABLED=false`, signed-in processing remains server-funded and
+subject to the existing admission limits. Do not enable paid launch using the
+legacy shared wallet or represent demo credits as purchased funds. The remaining
+B05 reservation, fractional-cost and real payment lifecycle work still applies.
 
 Deletion first tombstones the account and hides saved lessons, blocking new private
 requests. Busy work returns 409; failed storage cleanup returns 503. The user can

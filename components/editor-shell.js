@@ -776,6 +776,7 @@ export function EditorShell({
     balanceMinor: 0,
     // Seeded from the server (CREDITS_ENABLED) so the credit chrome renders on
     // first paint instead of popping in after the async balance fetch.
+    dummyPayments: false,
     enabled: creditsEnabled,
     status: "idle",
   });
@@ -1016,6 +1017,7 @@ export function EditorShell({
             ? payload.balanceMinor
             : 0,
           currency: payload.currency ?? "GBP",
+          dummyPayments: payload.dummyPayments === true,
           enabled: payload.enabled === true,
           status: "ready",
         });
@@ -1027,6 +1029,7 @@ export function EditorShell({
 
         setCreditState({
           balanceMinor: 0,
+          dummyPayments: false,
           enabled: false,
           status: "error",
         });
@@ -3446,6 +3449,7 @@ export function EditorShell({
     setCreditState({
       balanceMinor: Number.isInteger(payload.balanceMinor) ? payload.balanceMinor : 0,
       currency: payload.currency ?? "GBP",
+      dummyPayments: payload.dummyPayments === true,
       enabled: payload.enabled === true,
       status: "ready",
     });
@@ -3485,6 +3489,45 @@ export function EditorShell({
 
   const handleTopUpSubmit = async (event) => {
     event.preventDefault();
+
+    if (creditState.dummyPayments) {
+      setTopUpStatus("submitting");
+      setTopUpMessage("");
+
+      try {
+        const response = await fetch("/api/credits/dummy-topup", {
+          body: JSON.stringify({ requestId: crypto.randomUUID() }),
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          method: "POST",
+        });
+        const payload = await response.json().catch(() => ({}));
+
+        if (!response.ok || !Number.isInteger(payload.balanceMinor)) {
+          throw new Error(payload.error ?? "Demo credit could not be added.");
+        }
+
+        setCreditState((currentState) => ({
+          ...currentState,
+          balanceMinor: payload.balanceMinor,
+          currency: payload.currency ?? "GBP",
+          status: "ready",
+        }));
+        setTopUpStatus("success");
+        setTopUpMessage(
+          `Added ${formatGbpFromMinor(payload.addedMinor)} demo credit. No payment was taken.`,
+        );
+      } catch (error) {
+        setTopUpStatus("error");
+        setTopUpMessage(
+          error instanceof Error ? error.message : "Demo credit could not be added.",
+        );
+        await refreshCreditBalance().catch(() => {});
+      }
+      return;
+    }
 
     const amountMinor = parseGbpInputToMinor(topUpAmount);
 
@@ -5699,6 +5742,7 @@ export function EditorShell({
   const currentSheetSnap = SHEET_SNAPS[sheetSnapIndex] ?? SHEET_SNAPS[0];
   const creditControls = {
     balanceMinor: creditState.balanceMinor,
+    dummyPayments: creditState.dummyPayments,
     enabled: creditState.enabled,
     onTopUpAmountChange: setTopUpAmount,
     onTopUpSubmit: (event) => {
@@ -5706,6 +5750,7 @@ export function EditorShell({
     },
     status: creditState.status,
     topUpAmount,
+    topUpDisabled: accountsEnabled && !creditState.dummyPayments,
     topUpMessage,
     topUpStatus,
   };

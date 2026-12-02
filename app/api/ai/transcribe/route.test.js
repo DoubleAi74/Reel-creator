@@ -546,6 +546,7 @@ describe("POST /api/ai/transcribe", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ jobId: "job-route" });
     expect(creditService.assertCanStartGeneration).toHaveBeenCalledWith({
+      ownerUserId: null,
       phase: "enrich",
     });
     expect(store.createTranscribeJob).toHaveBeenCalledTimes(1);
